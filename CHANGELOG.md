@@ -10,7 +10,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and releases
 
 ## [Unreleased]
 
-Planned as 1.4.0. See the [2026-12-06 changes log](docs/changes-log/2026-12-06.md).
+### Documentation
+
+- Standardized service-name examples across source comments, tests, and documentation.
+
+### Security
+
+- Ignored local environment files to reduce accidental credential commits.
+
+## [1.4.0] - 2026-12-07
+
+Class forms of the configuration and security helpers, with the old names kept as deprecated aliases, and a clean
+development dependency audit. No public behaviour changed. See the [release notes](docs/release-notes/1.4.0.md) and the
+[2026-12-06 changes log](docs/changes-log/2026-12-06.md).
 
 ### Added
 
@@ -31,13 +43,10 @@ Planned as 1.4.0. See the [2026-12-06 changes log](docs/changes-log/2026-12-06.m
 - `honkit` `^8.1.0` and dependency overrides for `glob`, `minimatch`, `typedoc`, `js-beautify` and `websocket-driver`;
   `npm audit` reports no vulnerabilities
 
-### Documentation
-
-- Standardized service-name examples across source comments, tests, and documentation.
-
 ### Security
 
-- Ignored local environment files to reduce accidental credential commits.
+- The development lockfile goes from 34 vulnerable packages (2 critical) to none, including `websocket-driver` and `qs`
+  under HonKit 6's live-reload server, and `cross-spawn` under ESLint and Jest. No runtime dependency was affected
 
 ## [1.3.2] - 2026-10-26
 

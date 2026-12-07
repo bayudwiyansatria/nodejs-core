@@ -15,4 +15,4 @@ import { Redactor } from '@/security/Redactor'
  * @version 1.4.0
  * @since 1.2.0
  */
-export const redact = <T>(value: T): T => Redactor.redact(value)
+export const redact = <T>(value: T, depth = 0): T => Redactor.redact(value, depth)

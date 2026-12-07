@@ -9,6 +9,7 @@
 
 ## Release Information
 
+- [1.4.0 — Classes, with the old names kept until 2.0.0](release-notes/1.4.0.md)
 - [1.3.2 — Development security fixes and readability](release-notes/1.3.2.md)
 - [1.3.1 — `Retry` joins the settings it reads](release-notes/1.3.1.md)
 - [1.3.0 — Two helpers that were already written twice](release-notes/1.3.0.md)

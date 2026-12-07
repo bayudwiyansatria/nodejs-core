@@ -33,6 +33,7 @@ describe('deprecated names', () => {
     const value = { apiKey: 'abc', provider: 'telegram' }
 
     expect(redact(value)).toEqual(Redactor.redact(value))
+    expect(redact(value, 6)).toEqual(Redactor.redact(value, 6))
     expect(timingSafeEqual('a', 'a')).toBe(SafeComparison.equals('a', 'a'))
     expect(timingSafeEqual('a', 'b')).toBe(false)
   })
