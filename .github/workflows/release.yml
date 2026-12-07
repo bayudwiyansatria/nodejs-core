@@ -135,6 +135,10 @@ jobs:
     name: GitHub Pages
     needs:
       - release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: bayudwiyansatria/.github/.github/workflows/release-github-pages.yml@master
     with:
       ARTIFACT_NAME: docs
