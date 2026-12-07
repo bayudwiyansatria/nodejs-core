@@ -24,6 +24,10 @@
 export class MissingCapabilityError extends Error {
   /**
    * Name of the capability that could not be resolved.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public readonly capability: string
 
@@ -32,6 +36,10 @@ export class MissingCapabilityError extends Error {
    *
    * @param capability Name of the capability that could not be resolved.
    * @param message Full message. Defaults to a generic one naming the capability.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   constructor(capability: string, message?: string) {
     super(message || `Missing capability '${capability}'. It is not provisioned in this environment.`)

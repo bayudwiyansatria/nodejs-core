@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { Capability } from '@/types/capabilities/Capability'
 import type { SqlCredentials } from '@/types/capabilities/sql/SqlCredentials'
 import type { SqlTarget } from '@/types/capabilities/sql/SqlTarget'
@@ -29,6 +32,10 @@ export interface SqlConnectionProvider<TRuntime = unknown> extends Capability<TR
    *
    * @param runtime The runtime handle.
    * @returns The connection string.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   connectionString(runtime: TRuntime): string
 
@@ -37,6 +44,10 @@ export interface SqlConnectionProvider<TRuntime = unknown> extends Capability<TR
    *
    * @param runtime The runtime handle.
    * @returns The credentials.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   credentials(runtime: TRuntime): SqlCredentials
 
@@ -46,6 +57,10 @@ export interface SqlConnectionProvider<TRuntime = unknown> extends Capability<TR
    *
    * @param runtime The runtime handle.
    * @returns The target, or `null` when the provider is unavailable.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   target(runtime: TRuntime): SqlTarget | null
 }

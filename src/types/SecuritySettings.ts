@@ -13,12 +13,20 @@ export interface SecuritySettings {
    *
    * Empty disables the blanket check entirely, leaving each route to
    * authenticate itself.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   urlPattern: string
 
   /**
    * Routes registered before authentication, and therefore reachable without
    * an API key.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   publicRoutes: string[]
 
@@ -39,6 +47,10 @@ export interface SecuritySettings {
    *
    * Empty by default: the pattern protects everything it covers unless a
    * deployment says otherwise.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   excludedRoutes: string[]
 
@@ -55,6 +67,10 @@ export interface SecuritySettings {
    *
    * Requests with no `Origin` header at all are unaffected: they are not
    * browsers, so there is no origin to police.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   allowedOrigins: string[]
 }

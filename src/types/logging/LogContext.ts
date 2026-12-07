@@ -22,6 +22,10 @@
 export interface LogContext {
   /**
    * Correlates every line produced while handling one request.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   requestId?: string
 
@@ -31,6 +35,10 @@ export interface LogContext {
    * @remarks
    * Stamped by {@link Logger.fromEnv} from `SERVICE_NAME`. Set it here only to
    * override that for one logger.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   service?: string
 
@@ -38,16 +46,28 @@ export interface LogContext {
    * Which part of the application emitted the line — a class, a module, a
    * background task. The answer to "where in this service", where `service`
    * answers "which service".
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.0
+   * @since 1.2.0
    */
   component?: string
 
   /**
    * HTTP method of the request being handled.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   method?: string
 
   /**
    * Path of the request being handled.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   path?: string
 

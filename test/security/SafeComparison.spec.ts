@@ -1,32 +1,32 @@
-import { timingSafeEqual } from '../../src/index'
+import { SafeComparison } from '../../src/index'
 
 describe('timingSafeEqual', () => {
   it('accepts identical strings', () => {
-    expect(timingSafeEqual('s3cr3t', 's3cr3t')).toBe(true)
+    expect(SafeComparison.equals('s3cr3t', 's3cr3t')).toBe(true)
   })
 
   it('rejects strings differing only in the last character', () => {
-    expect(timingSafeEqual('s3cr3t', 's3cr3u')).toBe(false)
+    expect(SafeComparison.equals('s3cr3t', 's3cr3u')).toBe(false)
   })
 
   it('rejects strings differing only in the first character', () => {
-    expect(timingSafeEqual('s3cr3t', 'S3cr3t')).toBe(false)
+    expect(SafeComparison.equals('s3cr3t', 'S3cr3t')).toBe(false)
   })
 
   it('rejects a prefix of the expected value', () => {
-    expect(timingSafeEqual('s3cr3t', 's3cr3')).toBe(false)
+    expect(SafeComparison.equals('s3cr3t', 's3cr3')).toBe(false)
   })
 
   it('rejects a value the expected one is a prefix of', () => {
-    expect(timingSafeEqual('s3cr3', 's3cr3t')).toBe(false)
+    expect(SafeComparison.equals('s3cr3', 's3cr3t')).toBe(false)
   })
 
   it('accepts two empty strings', () => {
-    expect(timingSafeEqual('', '')).toBe(true)
+    expect(SafeComparison.equals('', '')).toBe(true)
   })
 
   it('rejects an empty candidate against a real secret', () => {
-    expect(timingSafeEqual('', 's3cr3t')).toBe(false)
+    expect(SafeComparison.equals('', 's3cr3t')).toBe(false)
   })
 
   /*
@@ -35,12 +35,12 @@ describe('timingSafeEqual', () => {
    * but different byte length are the case a naive index-wise loop gets wrong.
    */
   it('compares multi-byte characters by their encoded bytes', () => {
-    expect(timingSafeEqual('café', 'café')).toBe(true)
-    expect(timingSafeEqual('café', 'cafe')).toBe(false)
+    expect(SafeComparison.equals('café', 'café')).toBe(true)
+    expect(SafeComparison.equals('café', 'cafe')).toBe(false)
   })
 
   it('rejects equal-length strings whose byte lengths differ', () => {
     expect('é'.length).toBe('e'.length)
-    expect(timingSafeEqual('é', 'e')).toBe(false)
+    expect(SafeComparison.equals('é', 'e')).toBe(false)
   })
 })

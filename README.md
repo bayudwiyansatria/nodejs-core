@@ -57,9 +57,9 @@ npm install @bayudwiyansatria/core
 Configure the shared settings once during application startup, then create a structured logger:
 
 ```ts
-import { configure, Logger, systemDefaults } from '@bayudwiyansatria/core'
+import { ConfigurationRegistry, Logger, SystemDefaults } from '@bayudwiyansatria/core'
 
-configure(systemDefaults)
+ConfigurationRegistry.configure(SystemDefaults.value)
 
 const logger = Logger.fromEnv(
   {
@@ -75,33 +75,34 @@ logger.info('service.started')
 Applications using a platform adapter can combine its defaults with the system defaults:
 
 ```ts
-import { configure, systemDefaults } from '@bayudwiyansatria/core'
+import { ConfigurationRegistry, SystemDefaults } from '@bayudwiyansatria/core'
 import { platformDefaults } from '<adapter-package>'
 
-configure({ ...systemDefaults, ...platformDefaults }, overrides)
+ConfigurationRegistry.configure({ ...SystemDefaults.value, ...platformDefaults }, overrides)
 ```
 
 ## Core concepts
 
 ### Configuration
 
-`configure()` registers defaults and optional overrides. `resolve()` reads the resulting settings from anywhere in the
-application:
+`ConfigurationRegistry.configure()` registers defaults and optional overrides. `ConfigurationRegistry.resolve()` reads
+the resulting settings from anywhere in the application:
 
 ```ts
-import { configure, resolve, systemDefaults } from '@bayudwiyansatria/core'
+import { ConfigurationRegistry, SystemDefaults } from '@bayudwiyansatria/core'
 import type { LoggingSettings } from '@bayudwiyansatria/core'
 
-configure(systemDefaults, {
+ConfigurationRegistry.configure(SystemDefaults.value, {
   logging: { service: 'article-api' }
 })
 
-const logging = resolve<LoggingSettings>('logging')
+const logging = ConfigurationRegistry.resolve<LoggingSettings>('logging')
 ```
 
 Overrides merge by field, so partial overrides retain unspecified defaults. Fields set to `undefined` are ignored. Call
-`configure()` before resolving settings, and avoid calling `resolve()` at module scope in adapters. See the
-[configuration guide](docs/reference/configuration.md) for initialization order, merge behavior, and troubleshooting.
+`ConfigurationRegistry.configure()` before resolving settings, and avoid calling `ConfigurationRegistry.resolve()` at
+module scope in adapters. See the [configuration guide](docs/reference/configuration.md) for initialization order, merge
+behavior, and troubleshooting.
 
 ### Structured logging
 
@@ -188,33 +189,36 @@ retried. Only retry operations that are safe to repeat; callers can provide `isR
 The package includes focused helpers for common service concerns:
 
 ```ts
-import { Json, List, redact, Signature, Text, Time, timingSafeEqual } from '@bayudwiyansatria/core'
+import { Json, List, Redactor, SafeComparison, Signature, Text, Time } from '@bayudwiyansatria/core'
 ```
 
-| Export            | Purpose                                            |
-| ----------------- | -------------------------------------------------- |
-| `redact`          | Remove credential-like fields before logging data  |
-| `timingSafeEqual` | Compare strings without leaking timing information |
-| `Signature`       | Create and verify HMAC-SHA-256 signatures          |
-| `Json`            | Parse untrusted JSON without throwing              |
-| `List`            | Split lists into bounded chunks                    |
-| `Text`            | Trim, truncate, and test blank strings             |
-| `Time`            | Read timestamps and calculate elapsed time         |
+| Export           | Purpose                                            |
+| ---------------- | -------------------------------------------------- |
+| `Redactor`       | Remove credential-like fields before logging data  |
+| `SafeComparison` | Compare strings without leaking timing information |
+| `Signature`      | Create and verify HMAC-SHA-256 signatures          |
+| `Json`           | Parse untrusted JSON without throwing              |
+| `List`           | Split lists into bounded chunks                    |
+| `Text`           | Trim, truncate, and test blank strings             |
+| `Time`           | Read timestamps and calculate elapsed time         |
 
 ## Public API
 
 Everything exported from [`src/index.ts`](src/index.ts) is public API.
 
-| Category      | Main exports                                                                                 |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| Services      | `Service`, `APIResponse`                                                                     |
-| Capabilities  | `Capability`, ten capability interfaces, four no-op implementations                          |
-| Configuration | `configure`, `resolve`, `systemDefaults`, `SystemConfiguration`, `Overrides`, settings types |
-| Observability | `Logger`, `LogFields`, `LogContext`, `LogLevel`, `LoggingSettings`                           |
-| Resilience    | `Retry`, `RetryOptions`                                                                      |
-| Security      | `redact`, `timingSafeEqual`                                                                  |
-| Errors        | `ConfigurationError`, `MissingCapabilityError`                                               |
-| Utilities     | `Json`, `List`, `Signature`, `Text`, `Time`                                                  |
+| Category      | Main exports                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| Services      | `Service`, `APIResponse`                                                                      |
+| Capabilities  | `Capability`, ten capability interfaces, four no-op implementations                           |
+| Configuration | `ConfigurationRegistry`, `SystemDefaults`, `SystemConfiguration`, `Overrides`, settings types |
+| Observability | `Logger`, `LogFields`, `LogContext`, `LogLevel`, `LoggingSettings`                            |
+| Resilience    | `Retry`, `RetryOptions`                                                                       |
+| Security      | `Redactor`, `SafeComparison`                                                                  |
+
+Deprecated in 1.4.0 and removed in 2.0.0: `configure`, `resolve`, `systemDefaults`, `redact` and `timingSafeEqual`, the
+1.3 names of `ConfigurationRegistry.configure`, `ConfigurationRegistry.resolve`, `SystemDefaults.value`,
+`Redactor.redact` and `SafeComparison.equals`. | Errors | `ConfigurationError`, `MissingCapabilityError` | | Utilities |
+`Json`, `List`, `Signature`, `Text`, `Time` |
 
 For signatures and detailed behavior, visit the
 [generated API reference](https://bayudwiyansatria.github.io/nodejs-core).

@@ -28,8 +28,8 @@
  * resolve()  ── reads the registry
  *        ▲
  *        │  seeded once at startup
- * configure(defaults, overrides)   ── called by the application
- *        ├── systemDefaults                        this package's half
+ * ConfigurationRegistry.configure(defaults, overrides)   ── called by the application
+ *        ├── SystemDefaults.value                  this package's half
  *        ├── an adapter's defaults                 the platform's half
  *        └── the application's own overrides
  * ```
@@ -44,11 +44,11 @@
  *
  * @example
  * ```ts
- * import { configure, resolve, systemDefaults } from '@bayudwiyansatria/core'
+ * import { ConfigurationRegistry, SystemDefaults } from '@bayudwiyansatria/core'
  *
- * configure({ ...systemDefaults, ...platformDefaults }, overrides)
+ * ConfigurationRegistry.configure({ ...SystemDefaults.value, ...platformDefaults }, overrides)
  *
- * const { level, service } = resolve<LoggingSettings>('logging')
+ * const { level, service } = ConfigurationRegistry.resolve<LoggingSettings>('logging')
  * ```
  *
  * @author Bayu Dwiyan Satria
@@ -58,8 +58,9 @@
 export { Service } from '@/core/Service'
 export { Logger } from '@/core/Logger'
 export { LogFields } from '@/core/LogFields'
-export { configure } from '@/core/configure'
-export { resolve } from '@/core/resolve'
+export { ConfigurationRegistry } from '@/core/ConfigurationRegistry'
+export { configure } from '@/deprecated/configure'
+export { resolve } from '@/deprecated/resolve'
 export { Retry } from '@/core/Retry'
 
 export type { RetryOptions } from '@/core/RetryOptions'

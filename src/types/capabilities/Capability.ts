@@ -35,6 +35,10 @@ export interface Capability<TRuntime = unknown> {
    *
    * @param runtime The runtime handle.
    * @returns `true` when calls will reach a real backing resource.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   isAvailable(runtime: TRuntime): boolean
 }

@@ -1,10 +1,10 @@
 /**
- * @function
+ * Compares secrets in constant time.
  *
+ * @remarks
  * Compares two strings without leaking, through how long the comparison took,
  * how much of the expected value the caller already got right.
  *
- * @remarks
  * JavaScript's `===` on strings returns at the first differing byte. Over many
  * requests that difference is measurable, and it turns guessing a secret from
  * an exponential search into a linear one: an attacker who can time responses
@@ -21,35 +21,44 @@
  * keys, webhook secrets, signatures. Comparing a hash of a value is not a
  * substitute, because the hashes are compared the same way.
  *
- * @param a First value to compare.
- * @param b Second value to compare.
- * @returns True only when both values are byte-for-byte identical.
- *
  * @example
  * ```ts
- * if (!timingSafeEqual(provided, expected)) {
+ * if (!SafeComparison.equals(provided, expected)) {
  *   return ctx.json({ message: 'Unauthorized' }, 401)
  * }
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.0.0
- * @since 1.0.0
+ * @version 1.4.0
+ * @since 1.4.0
  */
-export const timingSafeEqual = (a: string, b: string): boolean => {
-  const encoder = new TextEncoder()
-  const bufferA = encoder.encode(a)
-  const bufferB = encoder.encode(b)
+export class SafeComparison {
+  /**
+   * Whether two strings are equal, taking the same time however many leading bytes match.
+   *
+   * @param a One string.
+   * @param b The other.
+   * @returns `true` when they are equal.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.4.0
+   * @since 1.4.0
+   */
+  public static equals(a: string, b: string): boolean {
+    const encoder = new TextEncoder()
+    const bufferA = encoder.encode(a)
+    const bufferB = encoder.encode(b)
 
-  if (bufferA.byteLength !== bufferB.byteLength) {
-    return false
+    if (bufferA.byteLength !== bufferB.byteLength) {
+      return false
+    }
+
+    let mismatch = 0
+
+    for (let i = 0; i < bufferA.byteLength; i++) {
+      mismatch |= bufferA[i] ^ bufferB[i]
+    }
+
+    return mismatch === 0
   }
-
-  let mismatch = 0
-
-  for (let i = 0; i < bufferA.byteLength; i++) {
-    mismatch |= bufferA[i] ^ bufferB[i]
-  }
-
-  return mismatch === 0
 }

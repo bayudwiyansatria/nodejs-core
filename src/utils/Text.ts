@@ -6,7 +6,7 @@
  * @remarks
  * Pure functions: no bindings, no configuration, no `Env`. That is what makes
  * them safe to call from anywhere in `core/` — including from
- * [`resolve`](../core/resolve.ts)'s callers, where reaching for anything
+ * [`ConfigurationRegistry.resolve`](../core/ConfigurationRegistry.ts)'s callers, where reaching for anything
  * stateful would reintroduce the cycle the configuration layer avoids.
  *
  * @example
@@ -31,6 +31,10 @@ export class Text {
    * @param value The value to shorten.
    * @param max Maximum number of characters to keep.
    * @returns The value, cut to `max` characters.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public static truncate(value: string, max: number): string {
     const text = value || ''
@@ -43,6 +47,10 @@ export class Text {
    *
    * @param value The value to trim.
    * @returns The trimmed value, or an empty string when it was absent.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public static trim(value?: string | null): string {
     return (value || '').trim()
@@ -53,6 +61,10 @@ export class Text {
    *
    * @param value The value to test.
    * @returns `true` when there is nothing meaningful in it.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public static isBlank(value?: string | null): boolean {
     return Text.trim(value).length === 0

@@ -14,44 +14,6 @@
 type SigningKey = Awaited<ReturnType<typeof crypto.subtle.importKey>>
 
 /**
- * Imported HMAC keys, cached for the life of the isolate and keyed by secret.
- *
- * @remarks
- * `crypto.subtle.importKey` is not free, and the same one or two secrets are
- * used on every request, so importing per call would be pure waste. Keyed by
- * the secret itself so a rotated value produces a new entry rather than a
- * stale key — the map is bounded by how many distinct secrets a process signs
- * with, which is a small number by construction.
- */
-const keys = new Map<string, Promise<SigningKey>>()
-
-/**
- * Imports a signing key, reusing the cached one when the secret is unchanged.
- *
- * @param secret The shared secret to derive the key from.
- * @returns A key usable for HMAC-SHA-256 sign and verify.
- */
-const signingKey = (secret: string): Promise<SigningKey> => {
-  const cached = keys.get(secret)
-
-  if (cached) {
-    return cached
-  }
-
-  const key = crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify']
-  )
-
-  keys.set(secret, key)
-
-  return key
-}
-
-/**
  * @class
  *
  * Stateless signed tokens over HMAC-SHA-256.
@@ -85,10 +47,56 @@ const signingKey = (secret: string): Promise<SigningKey> => {
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.0.0
+ * @version 1.4.0
  * @since 1.0.0
  */
 export class Signature {
+  /**
+   * Imported HMAC keys, cached for the life of the isolate and keyed by secret.
+   *
+   * @remarks
+   * `crypto.subtle.importKey` is not free, and the same one or two secrets are
+   * used on every request, so importing per call would be pure waste. Keyed by
+   * the secret itself so a rotated value produces a new entry rather than a
+   * stale key — the map is bounded by how many distinct secrets a process signs
+   * with, which is a small number by construction.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.4.0
+   * @since 1.4.0
+   */
+  private static readonly keys = new Map<string, Promise<SigningKey>>()
+
+  /**
+   * Imports a signing key, reusing the cached one when the secret is unchanged.
+   *
+   * @param secret The shared secret to derive the key from.
+   * @returns A key usable for HMAC-SHA-256 sign and verify.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.4.0
+   * @since 1.4.0
+   */
+  private static readonly signingKey = (secret: string): Promise<SigningKey> => {
+    const cached = Signature.keys.get(secret)
+
+    if (cached) {
+      return cached
+    }
+
+    const key = crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign', 'verify']
+    )
+
+    Signature.keys.set(secret, key)
+
+    return key
+  }
+
   /**
    * Signs a value under a scope.
    *
@@ -107,13 +115,17 @@ export class Signature {
    * @returns The signature, hex-encoded. An empty string when `secret` is
    *   unset, which callers should read as "cannot issue" rather than as a
    *   token.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public static async sign(secret: string, scope: string, value: string): Promise<string> {
     if (!secret) {
       return ''
     }
 
-    const key = await signingKey(secret)
+    const key = await Signature.signingKey(secret)
     const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${scope}:${value}`))
 
     return [...new Uint8Array(signature)].map(byte => byte.toString(16).padStart(2, '0')).join('')
@@ -134,6 +146,10 @@ export class Signature {
    * @param token The token presented.
    * @returns `true` only when the token was issued for that value under that
    *   scope with that secret.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public static async verify(secret: string, scope: string, value: string, token: string): Promise<boolean> {
     if (!secret || !/^[0-9a-f]{64}$/.test(token)) {
@@ -146,7 +162,7 @@ export class Signature {
       signature[i] = parseInt(token.slice(i * 2, i * 2 + 2), 16)
     }
 
-    const key = await signingKey(secret)
+    const key = await Signature.signingKey(secret)
 
     return await crypto.subtle.verify('HMAC', key, signature, new TextEncoder().encode(`${scope}:${value}`))
   }

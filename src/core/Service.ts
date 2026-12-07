@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { APIResponse } from '@/types/APIResponse'
 
 /**
@@ -34,6 +37,10 @@ export abstract class Service {
    * @param message Human-readable description of what happened.
    * @param data Payload returned to the caller.
    * @returns The response, with `success` set to `true`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   protected ok<T = unknown>(message: string, data: T = null): APIResponse {
     return {
@@ -53,6 +60,10 @@ export abstract class Service {
    * @param message Human-readable description of what went wrong.
    * @param data Payload returned to the caller.
    * @returns The response, with `success` set to `false`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   protected fail<T = unknown>(message: string, data: T = null): APIResponse {
     return {

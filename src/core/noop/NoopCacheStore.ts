@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { CacheStore } from '@/types/capabilities/CacheStore'
 
 /**
@@ -27,6 +30,10 @@ export class NoopCacheStore<TRuntime = unknown> implements CacheStore<TRuntime> 
    * Always a miss.
    *
    * @returns `null`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public async get<T = unknown>(): Promise<T | null> {
     return null
@@ -34,11 +41,19 @@ export class NoopCacheStore<TRuntime = unknown> implements CacheStore<TRuntime> 
 
   /**
    * Drops the write.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public async set(): Promise<void> {}
 
   /**
    * Nothing to remove.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public async remove(): Promise<void> {}
 
@@ -49,6 +64,10 @@ export class NoopCacheStore<TRuntime = unknown> implements CacheStore<TRuntime> 
    * @param key The cache key, ignored.
    * @param load Computes the value.
    * @returns The computed value.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public async remember<T>(runtime: TRuntime, key: string, load: () => Promise<T>): Promise<T> {
     return await load()
@@ -58,6 +77,10 @@ export class NoopCacheStore<TRuntime = unknown> implements CacheStore<TRuntime> 
    * Nothing is stored, so nothing is listed.
    *
    * @returns An empty array.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public async keys(): Promise<string[]> {
     return []
@@ -67,6 +90,10 @@ export class NoopCacheStore<TRuntime = unknown> implements CacheStore<TRuntime> 
    * Never available — which is the whole point.
    *
    * @returns `false`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public isAvailable(): boolean {
     return false

@@ -33,7 +33,7 @@ jobs:
       - secret-detection
     uses: bayudwiyansatria/.github/.github/workflows/build-node-npm.yml@master
     with:
-      NODE_VERSION: 22
+      NODE_VERSION: 24
       ARTIFACT_NAME: lib
       ARTIFACT_PATH: lib
     secrets:
@@ -47,7 +47,7 @@ jobs:
       - build
     uses: bayudwiyansatria/.github/.github/workflows/build-node-docs.yml@master
     with:
-      NODE_VERSION: 22
+      NODE_VERSION: 24
     secrets:
       NPM_AUTH_TOKEN: ${{ secrets.NPM_AUTH_TOKEN }}
   #---------------------------------------------------------------------------------------------------------------------
@@ -59,7 +59,7 @@ jobs:
       - build
     uses: bayudwiyansatria/.github/.github/workflows/test-node-npm.yml@master
     with:
-      NODE_VERSION: 22
+      NODE_VERSION: 24
       BUILD_ARTIFACT_NAME: lib
       BUILD_ARTIFACT_PATH: lib
     secrets:
@@ -95,7 +95,7 @@ jobs:
       MAJOR_VERSION: ${{ inputs.MAJOR_VERSION }}
       MINOR_VERSION: ${{ inputs.MINOR_VERSION }}
       INCREMENTAL_VERSION: ${{ inputs.INCREMENTAL_VERSION }}
-      NODE_VERSION: 22
+      NODE_VERSION: 24
       ARTIFACT_NAME: lib
       ARTIFACT_PATH: lib
       NPM_REGISTRY: https://npm.pkg.github.com

@@ -1,34 +1,26 @@
+/**
+ * Core
+ */
 import { LogFields } from '@/core/LogFields'
-import { redact } from '@/security/redact'
-import { resolve } from '@/core/resolve'
+import { ConfigurationRegistry } from '@/core/ConfigurationRegistry'
+
+/**
+ * Security
+ */
+import { Redactor } from '@/security/Redactor'
+
+/**
+ * Utilities
+ */
 import { Text } from '@/utils/Text'
 import { Time } from '@/utils/Time'
 
+/**
+ * Types
+ */
 import type { LogContext } from '@/types/logging/LogContext'
 import type { LoggingSettings } from '@/types/LoggingSettings'
 import type { LogLevel } from '@/types/logging/LogLevel'
-
-/**
- * Relative weight of each severity level.
- *
- * The type lives in types/ so configuration can use it without importing Logger.
- */
-const WEIGHT: Record<LogLevel, number> = {
-  debug: 10,
-  info: 20,
-  warn: 30,
-  error: 40
-}
-
-/**
- * Fallback service name, making missing deployment configuration searchable.
- */
-const UNNAMED = 'unknown'
-
-/**
- * Fields that context and payload must not overwrite.
- */
-const RESERVED = new Set(['level', 'event', 'message'])
 
 /**
  * @class
@@ -60,22 +52,68 @@ const RESERVED = new Set(['level', 'event', 'message'])
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.2.1
+ * @version 1.4.0
  * @since 1.0.0
  */
 export class Logger {
   /**
+   * Relative weight of each severity level.
+   *
+   * The type lives in types/ so configuration can use it without importing Logger.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.4.0
+   * @since 1.4.0
+   */
+  private static readonly WEIGHT: Record<LogLevel, number> = {
+    debug: 10,
+    info: 20,
+    warn: 30,
+    error: 40
+  }
+
+  /**
+   * Fallback service name, making missing deployment configuration searchable.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.4.0
+   * @since 1.4.0
+   */
+  private static readonly UNNAMED = 'unknown'
+
+  /**
+   * Fields that context and payload must not overwrite.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.4.0
+   * @since 1.4.0
+   */
+  private static readonly RESERVED = new Set(['level', 'event', 'message'])
+
+  /**
    * Minimum weight a line must carry to be emitted.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   private readonly threshold: number
 
   /**
    * Fields repeated on every line.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   private readonly context: LogContext
 
   /**
    * Which of those fields the deployment actually wants ingested.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.2.1
    */
   private readonly fields: LogFields
 
@@ -85,6 +123,10 @@ export class Logger {
    * @param threshold Minimum weight to emit.
    * @param context Fields repeated on every line.
    * @param fields Which context fields reach the line.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.0.0
    */
   private constructor(threshold: number, context: LogContext, fields: LogFields) {
     this.threshold = threshold
@@ -118,17 +160,21 @@ export class Logger {
    * @param context Fields to repeat on every line.
    * @returns A logger honouring the configured (or `LOG_LEVEL`) threshold, and
    *   emitting the context fields the deployment declared.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.0
+   * @since 1.0.0
    */
   public static fromEnv(
     env: { LOG_LEVEL?: string; SERVICE_NAME?: string; LOG_FIELDS?: string } | null | undefined,
     context: LogContext = {}
   ): Logger {
-    const settings = resolve<LoggingSettings>('logging')
+    const settings = ConfigurationRegistry.resolve<LoggingSettings>('logging')
     const level = Logger.parse(env && env.LOG_LEVEL) || settings.level
     const named = (env && env.SERVICE_NAME) || settings.service
-    const service = Text.isBlank(named) ? UNNAMED : (named as string)
+    const service = Text.isBlank(named) ? Logger.UNNAMED : (named as string)
 
-    return new Logger(WEIGHT[level], { service, ...context }, LogFields.fromEnv(env))
+    return new Logger(Logger.WEIGHT[level], { service, ...context }, LogFields.fromEnv(env))
   }
 
   /**
@@ -136,6 +182,10 @@ export class Logger {
    *
    * @param context Fields to add to every line.
    * @returns The derived logger.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public child(context: LogContext): Logger {
     return new Logger(this.threshold, { ...this.context, ...context }, this.fields)
@@ -148,6 +198,10 @@ export class Logger {
    * @param data Structured detail.
    * @param message A sentence for someone reading the stream. Defaults to the
    *   event name.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.0.0
    */
   public debug(event: string, data?: Record<string, unknown>, message?: string): void {
     this.emit('debug', event, data, message)
@@ -160,6 +214,10 @@ export class Logger {
    * @param data Structured detail.
    * @param message A sentence for someone reading the stream. Defaults to the
    *   event name.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.0.0
    */
   public info(event: string, data?: Record<string, unknown>, message?: string): void {
     this.emit('info', event, data, message)
@@ -172,6 +230,10 @@ export class Logger {
    * @param data Structured detail.
    * @param message A sentence for someone reading the stream. Defaults to the
    *   event name.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.0.0
    */
   public warn(event: string, data?: Record<string, unknown>, message?: string): void {
     this.emit('warn', event, data, message)
@@ -184,6 +246,10 @@ export class Logger {
    * @param data Structured detail.
    * @param message A sentence for someone reading the stream. Defaults to the
    *   event name.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.0.0
    */
   public error(event: string, data?: Record<string, unknown>, message?: string): void {
     this.emit('error', event, data, message)
@@ -208,9 +274,13 @@ export class Logger {
    * @param event What happened, as a dotted event name.
    * @param data Structured detail.
    * @param message A sentence for someone reading the stream.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.0.0
    */
   private emit(level: LogLevel, event: string, data?: Record<string, unknown>, message?: string): void {
-    if (WEIGHT[level] < this.threshold) {
+    if (Logger.WEIGHT[level] < this.threshold) {
       return
     }
 
@@ -247,6 +317,10 @@ export class Logger {
    * @param data Structured detail.
    * @param message A sentence for someone reading the stream.
    * @returns The line, ready to serialise.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.2.1
    */
   private compose(
     level: LogLevel,
@@ -265,14 +339,14 @@ export class Logger {
     }
 
     for (const [key, value] of Object.entries(this.context)) {
-      if (!RESERVED.has(key) && this.fields.permits(key)) {
+      if (!Logger.RESERVED.has(key) && this.fields.permits(key)) {
         line[key] = value
       }
     }
 
     if (data) {
       for (const [key, value] of Object.entries(Logger.serialize(data))) {
-        if (!RESERVED.has(key)) {
+        if (!Logger.RESERVED.has(key)) {
           line[key] = value
         }
       }
@@ -286,11 +360,15 @@ export class Logger {
    *
    * @param value The candidate level name.
    * @returns The level, or `null` when the value is not one.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   private static parse(value?: string): LogLevel | null {
     const level = (value || '').toLowerCase()
 
-    return (Object.keys(WEIGHT) as string[]).includes(level) ? (level as LogLevel) : null
+    return (Object.keys(Logger.WEIGHT) as string[]).includes(level) ? (level as LogLevel) : null
   }
 
   /**
@@ -308,11 +386,15 @@ export class Logger {
    * @param data The payload to convert.
    * @returns The payload scrubbed of secrets, with errors expanded to message
    *   and stack.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   private static serialize(data: Record<string, unknown>): Record<string, unknown> {
     const out: Record<string, unknown> = {}
 
-    for (const [key, value] of Object.entries(redact(data))) {
+    for (const [key, value] of Object.entries(Redactor.redact(data))) {
       out[key] = value instanceof Error ? { message: value.message, stack: value.stack } : value
     }
 

@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { Capability } from '@/types/capabilities/Capability'
 
 /**
@@ -25,6 +28,10 @@ export interface CacheStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param runtime The runtime handle.
    * @param key The cache key.
    * @returns The value, or `null` on a miss or an unavailable cache.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   get<T = unknown>(runtime: TRuntime, key: string): Promise<T | null>
 
@@ -35,6 +42,10 @@ export interface CacheStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param key The cache key.
    * @param value The value to store.
    * @param ttl Lifetime in seconds. Falls back to the configured default.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   set(runtime: TRuntime, key: string, value: unknown, ttl?: number): Promise<void>
 
@@ -43,6 +54,10 @@ export interface CacheStore<TRuntime = unknown> extends Capability<TRuntime> {
    *
    * @param runtime The runtime handle.
    * @param key The cache key.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   remove(runtime: TRuntime, key: string): Promise<void>
 
@@ -59,6 +74,10 @@ export interface CacheStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param load Computes the value when the cache misses.
    * @param ttl Lifetime in seconds. Falls back to the configured default.
    * @returns The cached or freshly computed value.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   remember<T>(runtime: TRuntime, key: string, load: () => Promise<T>, ttl?: number): Promise<T>
 
@@ -68,6 +87,10 @@ export interface CacheStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param runtime The runtime handle.
    * @param prefix The key prefix to match.
    * @returns The matched key names.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   keys(runtime: TRuntime, prefix: string): Promise<string[]>
 }

@@ -1,4 +1,4 @@
-import { configure, Retry, systemDefaults } from '../../src/index'
+import { ConfigurationRegistry, Retry, SystemDefaults } from '../../src/index'
 
 import type { Logger } from '../../src/index'
 
@@ -12,7 +12,7 @@ const httpFailure = (status: number): Error => Object.assign(new Error(`status $
 
 describe('Retry.run', () => {
   beforeEach(() => {
-    configure({ ...systemDefaults })
+    ConfigurationRegistry.configure({ ...SystemDefaults.value })
   })
 
   it('returns the first success without retrying', async () => {
@@ -38,7 +38,7 @@ describe('Retry.run', () => {
   })
 
   it('defaults the attempt count to delivery.retries plus the first attempt', async () => {
-    configure({ ...systemDefaults }, { delivery: { retries: 1, retryBackoffMs: 0 } })
+    ConfigurationRegistry.configure({ ...SystemDefaults.value }, { delivery: { retries: 1, retryBackoffMs: 0 } })
     const operation = jest.fn().mockRejectedValue(httpFailure(503))
 
     await expect(Retry.run(operation)).rejects.toThrow('status 503')
@@ -66,8 +66,8 @@ describe('Retry.run', () => {
     expect(operation).toHaveBeenCalledTimes(1)
   })
 
-  it('does not need configure() when both defaults are overridden', async () => {
-    configure({})
+  it('does not need ConfigurationRegistry.configure() when both defaults are overridden', async () => {
+    ConfigurationRegistry.configure({})
     const operation = jest.fn().mockResolvedValue('done')
 
     await expect(Retry.run(operation, { attempts: 2, backoffMs: 0 })).resolves.toBe('done')

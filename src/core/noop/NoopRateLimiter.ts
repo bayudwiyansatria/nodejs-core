@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { RateLimiter } from '@/types/capabilities/RateLimiter'
 
 /**
@@ -29,6 +32,10 @@ import { RateLimiter } from '@/types/capabilities/RateLimiter'
 export class NoopRateLimiter<TRuntime = unknown> implements RateLimiter<TRuntime> {
   /**
    * Whether callers are admitted.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   private readonly open: boolean
 
@@ -36,6 +43,10 @@ export class NoopRateLimiter<TRuntime = unknown> implements RateLimiter<TRuntime
    * Constructs a NoopRateLimiter.
    *
    * @param open `true` admits every caller, `false` refuses every caller.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   constructor(open = true) {
     this.open = open
@@ -45,6 +56,10 @@ export class NoopRateLimiter<TRuntime = unknown> implements RateLimiter<TRuntime
    * Admits or refuses, per the constructor.
    *
    * @returns Whatever this limiter was constructed to answer.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public async admit(): Promise<boolean> {
     return this.open
@@ -54,6 +69,10 @@ export class NoopRateLimiter<TRuntime = unknown> implements RateLimiter<TRuntime
    * Never available.
    *
    * @returns `false`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public isAvailable(): boolean {
     return false

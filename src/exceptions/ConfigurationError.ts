@@ -25,6 +25,10 @@
 export class ConfigurationError extends Error {
   /**
    * Name of the module whose settings could not be resolved.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public readonly module: string
 
@@ -33,6 +37,10 @@ export class ConfigurationError extends Error {
    *
    * @param module Name of the module whose settings could not be resolved.
    * @param message Full message. Defaults to one naming both likely causes.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   constructor(module: string, message?: string) {
     super(

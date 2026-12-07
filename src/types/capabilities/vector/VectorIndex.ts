@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { Capability } from '@/types/capabilities/Capability'
 import type { VectorMatch } from '@/types/capabilities/vector/VectorMatch'
 
@@ -31,6 +34,10 @@ export interface VectorIndex<TRuntime = unknown> extends Capability<TRuntime> {
    * @param vector The embedding.
    * @param metadata Metadata to store alongside it.
    * @returns The mutation id.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   index(runtime: TRuntime, id: string, vector: number[], metadata?: Record<string, unknown>): Promise<string>
 
@@ -41,6 +48,10 @@ export interface VectorIndex<TRuntime = unknown> extends Capability<TRuntime> {
    * @param vector The query embedding.
    * @param topK How many matches to return. Falls back to the configured default.
    * @returns The matches, nearest first.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   search(runtime: TRuntime, vector: number[], topK?: number): Promise<VectorMatch[]>
 
@@ -50,6 +61,10 @@ export interface VectorIndex<TRuntime = unknown> extends Capability<TRuntime> {
    * @param runtime The runtime handle.
    * @param id Id of the vector to search from.
    * @returns The matches, nearest first.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   similar(runtime: TRuntime, id: string): Promise<VectorMatch[]>
 
@@ -59,6 +74,10 @@ export interface VectorIndex<TRuntime = unknown> extends Capability<TRuntime> {
    * @param runtime The runtime handle.
    * @param ids Ids to delete.
    * @returns The mutation id.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   remove(runtime: TRuntime, ids: string[]): Promise<string>
 }

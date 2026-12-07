@@ -18,11 +18,19 @@
 export interface SqlTarget {
   /**
    * Hostname being connected to.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   host: string
 
   /**
    * Name of the database being connected to.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   database: string
 }

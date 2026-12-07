@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { Capability } from '@/types/capabilities/Capability'
 
 /**
@@ -31,6 +34,10 @@ export interface MessageQueue<T = unknown, TRuntime = unknown> extends Capabilit
    * @param message The message body.
    * @param delaySeconds Delay before the message becomes visible to consumers.
    * @returns `true` when the message was accepted.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   enqueue(runtime: TRuntime, message: T, delaySeconds?: number): Promise<boolean>
 
@@ -40,6 +47,10 @@ export interface MessageQueue<T = unknown, TRuntime = unknown> extends Capabilit
    * @param runtime The runtime handle.
    * @param messages The message bodies.
    * @returns `true` when the batch was accepted.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   enqueueAll(runtime: TRuntime, messages: T[]): Promise<boolean>
 }

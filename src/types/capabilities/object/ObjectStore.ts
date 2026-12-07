@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { Capability } from '@/types/capabilities/Capability'
 import type { StoredObject } from '@/types/capabilities/object/StoredObject'
 
@@ -26,6 +29,10 @@ export interface ObjectStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param body The object body.
    * @param contentType MIME type recorded on the object.
    * @returns The stored object's key and size.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   upload(
     runtime: TRuntime,
@@ -41,6 +48,10 @@ export interface ObjectStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param key The object key.
    * @param value The value to serialise.
    * @returns The stored object's key and size.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   uploadJson(runtime: TRuntime, key: string, value: unknown): Promise<StoredObject>
 
@@ -50,6 +61,10 @@ export interface ObjectStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param runtime The runtime handle.
    * @param key The object key.
    * @returns The body, or `null` when the object does not exist.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   download(runtime: TRuntime, key: string): Promise<string | null>
 
@@ -59,6 +74,10 @@ export interface ObjectStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param runtime The runtime handle.
    * @param key The object key.
    * @returns The parsed value, or `null` when the object does not exist.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   downloadJson<T = unknown>(runtime: TRuntime, key: string): Promise<T | null>
 
@@ -68,6 +87,10 @@ export interface ObjectStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param runtime The runtime handle.
    * @param key The object key.
    * @returns `true` when the object is present.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   exists(runtime: TRuntime, key: string): Promise<boolean>
 
@@ -76,6 +99,10 @@ export interface ObjectStore<TRuntime = unknown> extends Capability<TRuntime> {
    *
    * @param runtime The runtime handle.
    * @param keys The object key, or several of them.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   remove(runtime: TRuntime, keys: string | string[]): Promise<void>
 
@@ -85,6 +112,10 @@ export interface ObjectStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param runtime The runtime handle.
    * @param prefix The key prefix to match.
    * @returns The matched objects.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   list(runtime: TRuntime, prefix: string): Promise<StoredObject[]>
 }

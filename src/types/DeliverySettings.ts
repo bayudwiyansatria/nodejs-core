@@ -20,6 +20,10 @@ export interface DeliverySettings {
   /**
    * How long a single attempt may take before it is abandoned, in
    * milliseconds.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.1.0
+   * @since 1.1.0
    */
   timeoutMs: number
 
@@ -27,6 +31,10 @@ export interface DeliverySettings {
    * How many times to retry after the first attempt fails retryably.
    *
    * Zero means one attempt and no more.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.1.0
+   * @since 1.1.0
    */
   retries: number
 
@@ -37,12 +45,20 @@ export interface DeliverySettings {
    * Backoff is spent inside the request that triggered the delivery, so the
    * caller waits for it — keep the product of this, the doubling, and
    * {@link retries} well inside the client's own timeout.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.1.0
+   * @since 1.1.0
    */
   retryBackoffMs: number
 
   /**
    * `User-Agent` sent on every delivery, so the receiving service can tell
    * which system is posting to it.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.1.0
+   * @since 1.1.0
    */
   userAgent: string
 }

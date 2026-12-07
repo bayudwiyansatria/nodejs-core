@@ -2,7 +2,7 @@
  * @module
  *
  * @author Bayu Dwiyan Satria
- * @version 1.0.0
+ * @version 1.3.0
  * @since 1.3.0
  */
 /**
@@ -24,7 +24,7 @@
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.0.0
+ * @version 1.3.0
  * @since 1.3.0
  */
 export class Json {
@@ -34,6 +34,10 @@ export class Json {
    * @typeParam T The expected shape, which is not validated.
    * @param text The raw text to parse.
    * @returns The parsed value, including valid primitives, or null.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.3.0
+   * @since 1.3.0
    */
   public static parse<T = unknown>(text: string): T | null {
     if (!text) {

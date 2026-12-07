@@ -10,6 +10,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and releases
 
 ## [Unreleased]
 
+Planned as 1.4.0. See the [2026-12-06 changes log](docs/changes-log/2026-12-06.md).
+
+### Added
+
+- **Class forms** of the module values: `ConfigurationRegistry.configure` and `ConfigurationRegistry.resolve`,
+  `SystemDefaults.value`, `Redactor.redact` and `SafeComparison.equals`. `ConfigurationRegistry` is now exported
+
+### Deprecated
+
+- `configure`, `resolve`, `systemDefaults`, `redact` and `timingSafeEqual`, in favour of the class forms above. They
+  behave exactly as their replacements and are removed in 2.0.0
+
+### Changed
+
+- The source follows the estate's house style: classes one per file, import banners, and `@author`, `@version` and
+  `@since` on every declaration and member. Module constants in `Logger`, `Retry`, `LogFields`, `Signature` and the
+  redaction rules moved onto their classes. No public behaviour changed
+- Feature, Main and Release workflows run Node 24, as the Workers that consume the package do
+- `honkit` `^8.1.0` and dependency overrides for `glob`, `minimatch`, `typedoc`, `js-beautify` and `websocket-driver`;
+  `npm audit` reports no vulnerabilities
+
 ### Documentation
 
 - Standardized service-name examples across source comments, tests, and documentation.

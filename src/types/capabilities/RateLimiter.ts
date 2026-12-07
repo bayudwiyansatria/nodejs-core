@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { Capability } from '@/types/capabilities/Capability'
 
 /**
@@ -29,6 +32,10 @@ export interface RateLimiter<TRuntime = unknown> extends Capability<TRuntime> {
    * @param runtime The runtime handle.
    * @param key What the rate is counted per — an IP, an account, a route.
    * @returns `true` when the caller may proceed.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   admit(runtime: TRuntime, key: string): Promise<boolean>
 }

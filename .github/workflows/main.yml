@@ -19,7 +19,7 @@ jobs:
       - secret-detection
     uses: bayudwiyansatria/.github/.github/workflows/build-node-npm.yml@master
     with:
-      NODE_VERSION: 22
+      NODE_VERSION: 24
     secrets:
       NPM_AUTH_TOKEN: ${{ secrets.NPM_AUTH_TOKEN }}
   #---------------------------------------------------------------------------------------------------------------------
@@ -31,7 +31,7 @@ jobs:
       - build
     uses: bayudwiyansatria/.github/.github/workflows/build-node-docs.yml@master
     with:
-      NODE_VERSION: 22
+      NODE_VERSION: 24
     secrets:
       NPM_AUTH_TOKEN: ${{ secrets.NPM_AUTH_TOKEN }}
   #---------------------------------------------------------------------------------------------------------------------
@@ -43,7 +43,7 @@ jobs:
       - build
     uses: bayudwiyansatria/.github/.github/workflows/test-node-npm.yml@master
     with:
-      NODE_VERSION: 22
+      NODE_VERSION: 24
     secrets:
       NPM_AUTH_TOKEN: ${{ secrets.NPM_AUTH_TOKEN }}
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

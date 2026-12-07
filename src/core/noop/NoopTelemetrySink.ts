@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { TelemetrySink } from '@/types/capabilities/telemetry/TelemetrySink'
 
 /**
@@ -25,6 +28,10 @@ export class NoopTelemetrySink<TRuntime = unknown> implements TelemetrySink<TRun
    * Discards the measurement.
    *
    * @returns `false`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public request(): boolean {
     return false
@@ -34,6 +41,10 @@ export class NoopTelemetrySink<TRuntime = unknown> implements TelemetrySink<TRun
    * Discards the metric.
    *
    * @returns `false`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public event(): boolean {
     return false
@@ -43,6 +54,10 @@ export class NoopTelemetrySink<TRuntime = unknown> implements TelemetrySink<TRun
    * Never available.
    *
    * @returns `false`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public isAvailable(): boolean {
     return false

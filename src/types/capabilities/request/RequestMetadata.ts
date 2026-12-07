@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import type { RequestFacts } from '@/types/capabilities/request/RequestFacts'
 
 /**
@@ -32,6 +35,10 @@ export interface RequestMetadata<TRequest = unknown> {
    *
    * @param request The incoming request.
    * @returns The facts, with every field either populated or explicitly absent.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   read(request: TRequest): RequestFacts
 }

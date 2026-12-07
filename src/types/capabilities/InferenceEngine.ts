@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { Capability } from '@/types/capabilities/Capability'
 
 /**
@@ -29,6 +32,10 @@ export interface InferenceEngine<TRuntime = unknown> extends Capability<TRuntime
    * @param prompt The prompt.
    * @param model Model to run. Falls back to the configured default.
    * @returns The generated text.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   ask(runtime: TRuntime, prompt: string, model?: string): Promise<string>
 
@@ -39,6 +46,10 @@ export interface InferenceEngine<TRuntime = unknown> extends Capability<TRuntime
    * @param text The text to embed.
    * @param model Embedding model to run. Falls back to the configured default.
    * @returns The embedding.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   embed(runtime: TRuntime, text: string, model?: string): Promise<number[]>
 }

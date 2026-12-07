@@ -1,11 +1,12 @@
-import { resolve } from '@/core/resolve'
-
-import type { LoggingSettings } from '@/types/LoggingSettings'
+/**
+ * Core
+ */
+import { ConfigurationRegistry } from '@/core/ConfigurationRegistry'
 
 /**
- * Declaration that admits every context field.
+ * Types
  */
-const EVERY = '*'
+import type { LoggingSettings } from '@/types/LoggingSettings'
 
 /**
  * @class
@@ -30,12 +31,25 @@ const EVERY = '*'
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.2.1
+ * @version 1.4.0
  * @since 1.2.1
  */
 export class LogFields {
   /**
+   * Declaration that admits every context field.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.4.0
+   * @since 1.4.0
+   */
+  private static readonly EVERY = '*'
+
+  /**
    * The admitted names, or `null` when every field is admitted.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.2.1
    */
   private readonly allowed: Set<string> | null
 
@@ -43,6 +57,10 @@ export class LogFields {
    * Constructs a LogFields.
    *
    * @param allowed The admitted names, or `null` to admit every field.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.2.1
    */
   private constructor(allowed: Set<string> | null) {
     this.allowed = allowed
@@ -59,6 +77,10 @@ export class LogFields {
    *
    * @param env Anything carrying an optional `LOG_FIELDS`. Tolerates `null`.
    * @returns The resolved allow-list.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.2.1
    */
   public static fromEnv(env: { LOG_FIELDS?: string } | null | undefined): LogFields {
     const declared = env ? env.LOG_FIELDS : undefined
@@ -67,7 +89,7 @@ export class LogFields {
       return LogFields.parse(declared)
     }
 
-    const settings = resolve<LoggingSettings>('logging')
+    const settings = ConfigurationRegistry.resolve<LoggingSettings>('logging')
 
     return settings.fields ? LogFields.parse(settings.fields.join(',')) : new LogFields(null)
   }
@@ -77,6 +99,10 @@ export class LogFields {
    *
    * @param name The field name.
    * @returns True when the field is admitted.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.2.1
    */
   public permits(name: string): boolean {
     return this.allowed === null || this.allowed.has(name)
@@ -87,9 +113,13 @@ export class LogFields {
    *
    * @param value The declaration, such as `requestId,method,path`.
    * @returns The allow-list it describes.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.2.1
    */
   private static parse(value: string): LogFields {
-    if (value.trim() === EVERY) {
+    if (value.trim() === LogFields.EVERY) {
       return new LogFields(null)
     }
 

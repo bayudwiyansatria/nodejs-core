@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { Capability } from '@/types/capabilities/Capability'
 import type { SqlStatement } from '@/types/capabilities/sql/SqlStatement'
 import type { SqlWriteResult } from '@/types/capabilities/sql/SqlWriteResult'
@@ -32,6 +35,10 @@ export interface DataStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param sql The query, using `?` placeholders.
    * @param values Values bound to the placeholders, in order.
    * @returns The rows.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   all<T = Record<string, unknown>>(runtime: TRuntime, sql: string, ...values: unknown[]): Promise<T[]>
 
@@ -42,6 +49,10 @@ export interface DataStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param sql The query, using `?` placeholders.
    * @param values Values bound to the placeholders, in order.
    * @returns The first row, or `null` when the query matched nothing.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   first<T = Record<string, unknown>>(runtime: TRuntime, sql: string, ...values: unknown[]): Promise<T | null>
 
@@ -52,6 +63,10 @@ export interface DataStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param sql The statement, using `?` placeholders.
    * @param values Values bound to the placeholders, in order.
    * @returns What the write changed.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   write(runtime: TRuntime, sql: string, ...values: unknown[]): Promise<SqlWriteResult>
 
@@ -61,6 +76,10 @@ export interface DataStore<TRuntime = unknown> extends Capability<TRuntime> {
    * @param runtime The runtime handle.
    * @param statements The statements, in order.
    * @returns One result per statement, in the same order.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   batch(runtime: TRuntime, statements: SqlStatement[]): Promise<SqlWriteResult[]>
 }

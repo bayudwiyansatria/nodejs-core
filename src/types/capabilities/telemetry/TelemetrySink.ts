@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { Capability } from '@/types/capabilities/Capability'
 import type { RequestMetric } from '@/types/capabilities/telemetry/RequestMetric'
 
@@ -29,6 +32,10 @@ export interface TelemetrySink<TRuntime = unknown> extends Capability<TRuntime> 
    * @param runtime The runtime handle.
    * @param metric The request measurement.
    * @returns `true` when the data point was accepted.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   request(runtime: TRuntime, metric: RequestMetric): boolean
 
@@ -40,6 +47,10 @@ export interface TelemetrySink<TRuntime = unknown> extends Capability<TRuntime> 
    * @param dimensions String dimensions to filter and group by.
    * @param measures Numeric measurements to aggregate.
    * @returns `true` when the data point was accepted.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   event(runtime: TRuntime, name: string, dimensions?: string[], measures?: number[]): boolean
 }

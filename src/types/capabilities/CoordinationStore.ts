@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { Capability } from '@/types/capabilities/Capability'
 
 /**
@@ -30,6 +33,10 @@ export interface CoordinationStore<TRuntime = unknown> extends Capability<TRunti
    * @param path Path within the instance's own handler.
    * @param init Request options — method, headers, body.
    * @returns The parsed response.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   call<T = unknown>(runtime: TRuntime, name: string, path: string, init?: RequestInit): Promise<T>
 
@@ -38,6 +45,10 @@ export interface CoordinationStore<TRuntime = unknown> extends Capability<TRunti
    *
    * @param runtime The runtime handle.
    * @returns The new instance's id.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   create(runtime: TRuntime): string
 }

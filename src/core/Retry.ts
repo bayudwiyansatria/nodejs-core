@@ -1,20 +1,13 @@
-import { resolve } from '@/core/resolve'
+/**
+ * Core
+ */
+import { ConfigurationRegistry } from '@/core/ConfigurationRegistry'
 
+/**
+ * Types
+ */
 import type { DeliverySettings } from '@/types/DeliverySettings'
 import type { RetryOptions } from '@/core/RetryOptions'
-
-/**
- * HTTP statuses eligible for retry by the default policy.
- */
-const TRANSIENT_STATUS: ReadonlySet<number> = new Set([429, 500, 502, 503, 504])
-
-/**
- * Waits for a number of milliseconds.
- *
- * @param ms How long to wait.
- * @returns A promise that settles after the delay.
- */
-const sleep = (ms: number): Promise<void> => new Promise(done => setTimeout(done, ms))
 
 /**
  * @class
@@ -36,10 +29,31 @@ const sleep = (ms: number): Promise<void> => new Promise(done => setTimeout(done
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.3.1
+ * @version 1.4.0
  * @since 1.3.1
  */
 export class Retry {
+  /**
+   * HTTP statuses eligible for retry by the default policy.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.4.0
+   * @since 1.4.0
+   */
+  private static readonly TRANSIENT_STATUS: ReadonlySet<number> = new Set([429, 500, 502, 503, 504])
+
+  /**
+   * Waits for a number of milliseconds.
+   *
+   * @param ms How long to wait.
+   * @returns A promise that settles after the delay.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.4.0
+   * @since 1.4.0
+   */
+  private static readonly sleep = (ms: number): Promise<void> => new Promise(done => setTimeout(done, ms))
+
   /**
    * Runs an operation, retrying failures judged transient.
    *
@@ -55,11 +69,15 @@ export class Retry {
    * @throws The final failure, once the budget is spent or the failure is not retryable.
    * @throws {@link ConfigurationError} When `delivery` is not registered and
    *   either `attempts` or `backoffMs` was left to default.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.3.1
+   * @since 1.3.1
    */
   public static async run<T>(operation: () => Promise<T>, options: RetryOptions = {}): Promise<T> {
     const delivery =
       options.attempts === undefined || options.backoffMs === undefined
-        ? resolve<DeliverySettings>('delivery')
+        ? ConfigurationRegistry.resolve<DeliverySettings>('delivery')
         : undefined
 
     const attempts = Math.max(Math.trunc(options.attempts ?? delivery.retries + 1) || 1, 1)
@@ -87,7 +105,7 @@ export class Retry {
           `Attempt ${attempt} of ${attempts} failed, retrying in ${delayMs}ms`
         )
 
-        await sleep(delayMs)
+        await Retry.sleep(delayMs)
       }
     }
 
@@ -110,6 +128,10 @@ export class Retry {
    *
    * @param error The thrown value.
    * @returns `true` when another attempt is reasonable.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.3.1
+   * @since 1.3.1
    */
   public static isRetryable(error: unknown): boolean {
     if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
@@ -119,7 +141,7 @@ export class Retry {
     const status = error instanceof Error ? (error as Error & { status?: unknown }).status : undefined
 
     if (typeof status === 'number') {
-      return TRANSIENT_STATUS.has(status)
+      return Retry.TRANSIENT_STATUS.has(status)
     }
 
     return true

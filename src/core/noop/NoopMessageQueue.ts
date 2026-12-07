@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import { MessageQueue } from '@/types/capabilities/MessageQueue'
 
 /**
@@ -28,6 +31,10 @@ export class NoopMessageQueue<T = unknown, TRuntime = unknown> implements Messag
    * Discards the message.
    *
    * @returns `false`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public async enqueue(): Promise<boolean> {
     return false
@@ -37,6 +44,10 @@ export class NoopMessageQueue<T = unknown, TRuntime = unknown> implements Messag
    * Discards the batch.
    *
    * @returns `false`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public async enqueueAll(): Promise<boolean> {
     return false
@@ -46,6 +57,10 @@ export class NoopMessageQueue<T = unknown, TRuntime = unknown> implements Messag
    * Never available.
    *
    * @returns `false`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   public isAvailable(): boolean {
     return false

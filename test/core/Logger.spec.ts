@@ -1,4 +1,4 @@
-import { configure, Logger, systemDefaults } from '../../src/index'
+import { ConfigurationRegistry, Logger, SystemDefaults } from '../../src/index'
 
 describe('Logger', () => {
   /**
@@ -7,7 +7,7 @@ describe('Logger', () => {
   const captured: Record<string, string[]> = {}
 
   beforeEach(() => {
-    configure(systemDefaults)
+    ConfigurationRegistry.configure(SystemDefaults.value)
 
     for (const method of ['debug', 'info', 'warn', 'error'] as const) {
       captured[method] = []
@@ -85,7 +85,7 @@ describe('Logger', () => {
    * reach the logger through `configure` alone — nothing else is wired.
    */
   it('takes its threshold from the registered configuration', () => {
-    configure(systemDefaults, { logging: { level: 'error' } })
+    ConfigurationRegistry.configure(SystemDefaults.value, { logging: { level: 'error' } })
 
     const log = Logger.fromEnv({})
 
@@ -108,7 +108,7 @@ describe('Logger', () => {
   })
 
   it('falls back to the configured service name with no environment', () => {
-    configure(systemDefaults, { logging: { service: 'article-service' } })
+    ConfigurationRegistry.configure(SystemDefaults.value, { logging: { service: 'article-service' } })
 
     Logger.fromEnv({}).info('tagged')
 
@@ -122,7 +122,7 @@ describe('Logger', () => {
    * rename does not touch and can retain a stale template name.
    */
   it('prefers the environment over a stale configured name', () => {
-    configure(systemDefaults, { logging: { service: 'template-service' } })
+    ConfigurationRegistry.configure(SystemDefaults.value, { logging: { service: 'template-service' } })
 
     Logger.fromEnv({ SERVICE_NAME: 'example-service' }).info('tagged')
 
@@ -331,7 +331,7 @@ describe('Logger', () => {
     })
 
     it('takes the declaration from the configured surface', () => {
-      configure(systemDefaults, { logging: { fields: ['requestId'] } })
+      ConfigurationRegistry.configure(SystemDefaults.value, { logging: { fields: ['requestId'] } })
 
       Logger.fromEnv({}, { requestId: 'r1', colo: 'SIN' }).info('from surface')
 
@@ -340,7 +340,7 @@ describe('Logger', () => {
     })
 
     it('prefers the environment over the configured surface', () => {
-      configure(systemDefaults, { logging: { fields: ['requestId'] } })
+      ConfigurationRegistry.configure(SystemDefaults.value, { logging: { fields: ['requestId'] } })
 
       Logger.fromEnv({ LOG_FIELDS: 'colo' }, { requestId: 'r1', colo: 'SIN' }).info('env wins')
 

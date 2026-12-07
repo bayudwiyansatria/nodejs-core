@@ -21,5 +21,7 @@
  * @version 1.0.0
  * @since 1.0.0
  */
-export { redact } from '@/security/redact'
-export { timingSafeEqual } from '@/security/timingSafeEqual'
+export { Redactor } from '@/security/Redactor'
+export { SafeComparison } from '@/security/SafeComparison'
+export { redact } from '@/deprecated/redact'
+export { timingSafeEqual } from '@/deprecated/timingSafeEqual'

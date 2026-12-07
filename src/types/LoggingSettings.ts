@@ -1,3 +1,6 @@
+/**
+ * Types
+ */
 import type { LogLevel } from '@/types/logging/LogLevel'
 
 /**
@@ -16,6 +19,10 @@ import type { LogLevel } from '@/types/logging/LogLevel'
 export interface LoggingSettings {
   /**
    * Minimum severity to emit.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.0.0
+   * @since 1.0.0
    */
   level: LogLevel
 
@@ -30,6 +37,10 @@ export interface LoggingSettings {
    *
    * Optional: with neither set, {@link Logger.fromEnv} records `unknown`. That
    * visible sentinel lets a deployment find and correct missing service names.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.0
+   * @since 1.0.0
    */
   service?: string
 
@@ -45,6 +56,10 @@ export interface LoggingSettings {
    *
    * Names the ambient fields only. What a caller passes to a single log call is
    * always emitted.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.2.1
+   * @since 1.2.1
    */
   fields?: string[]
 }

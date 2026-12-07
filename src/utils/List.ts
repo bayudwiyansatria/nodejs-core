@@ -24,6 +24,10 @@ export class List {
    * @param values The list to split. Not modified.
    * @param size Maximum batch length. Invalid sizes use one.
    * @returns The batches in input order, or an empty array for empty input.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.3.0
+   * @since 1.3.0
    */
   public static chunk<T>(values: readonly T[], size: number): T[][] {
     const requested = Math.trunc(size)

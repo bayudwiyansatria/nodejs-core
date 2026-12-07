@@ -1,8 +1,8 @@
-import { redact } from '../../src/index'
+import { Redactor } from '../../src/index'
 
 describe('redact', () => {
   it('masks a field whose name is a credential', () => {
-    expect(redact({ password: 'hunter2' })).toEqual({ password: '[redacted]' })
+    expect(Redactor.redact({ password: 'hunter2' })).toEqual({ password: '[redacted]' })
   })
 
   /*
@@ -10,7 +10,7 @@ describe('redact', () => {
    * accumulates. All four of these are the same secret with a different name.
    */
   it.each(['apiKey', 'API_KEY', 'x-api-key', 'providerApiKey'])('masks %s however it is spelled', key => {
-    expect(redact({ [key]: 'live-key' })).toEqual({ [key]: '[redacted]' })
+    expect(Redactor.redact({ [key]: 'live-key' })).toEqual({ [key]: '[redacted]' })
   })
 
   it.each([
@@ -27,13 +27,13 @@ describe('redact', () => {
     'cardNumber',
     'cvv'
   ])('masks %s', key => {
-    expect(redact({ [key]: 'value' })[key]).toBe('[redacted]')
+    expect(Redactor.redact({ [key]: 'value' })[key]).toBe('[redacted]')
   })
 
   it('leaves fields that only describe what happened', () => {
     const line = { provider: 'telegram', status: 502, durationMs: 12, notificationId: 'n-1' }
 
-    expect(redact(line)).toEqual(line)
+    expect(Redactor.redact(line)).toEqual(line)
   })
 
   /*
@@ -51,11 +51,11 @@ describe('redact', () => {
         apiKeyPresented: false
       }
 
-      expect(redact(line)).toEqual(line)
+      expect(Redactor.redact(line)).toEqual(line)
     })
 
     it('still masks the credential itself on the same line', () => {
-      expect(redact({ tokenPresented: true, token: 'live-token' })).toEqual({
+      expect(Redactor.redact({ tokenPresented: true, token: 'live-token' })).toEqual({
         tokenPresented: true,
         token: '[redacted]'
       })
@@ -67,12 +67,12 @@ describe('redact', () => {
      * unquoted as quoted — so those names ignore the type entirely.
      */
     it.each(['cardNumber', 'cvv', 'cvc', 'pinCode', 'otp', 'iban'])('masks %s whatever type it arrives as', key => {
-      expect(redact({ [key]: 4111111111111111 })[key]).toBe('[redacted]')
-      expect(redact({ [key]: true })[key]).toBe('[redacted]')
+      expect(Redactor.redact({ [key]: 4111111111111111 })[key]).toBe('[redacted]')
+      expect(Redactor.redact({ [key]: true })[key]).toBe('[redacted]')
     })
 
     it('masks a credential-named number that is not one of those', () => {
-      expect(redact({ apiKey: 12345 })).toEqual({ apiKey: '[redacted]' })
+      expect(Redactor.redact({ apiKey: 12345 })).toEqual({ apiKey: '[redacted]' })
     })
   })
 
@@ -82,20 +82,20 @@ describe('redact', () => {
    * still miss anything opaque.
    */
   it('does not guess from the value', () => {
-    expect(redact({ traceId: 'Bearer-looking-but-not-a-secret' })).toEqual({
+    expect(Redactor.redact({ traceId: 'Bearer-looking-but-not-a-secret' })).toEqual({
       traceId: 'Bearer-looking-but-not-a-secret'
     })
   })
 
   it('descends into nested objects', () => {
-    expect(redact({ request: { headers: { authorization: 'Bearer abc' }, path: '/v1' } })).toEqual({
+    expect(Redactor.redact({ request: { headers: { authorization: 'Bearer abc' }, path: '/v1' } })).toEqual({
       request: { headers: { authorization: '[redacted]' }, path: '/v1' }
     })
   })
 
   it('descends into arrays', () => {
     expect(
-      redact({
+      Redactor.redact({
         attempts: [
           { token: 'a', status: 500 },
           { token: 'b', status: 200 }
@@ -117,7 +117,7 @@ describe('redact', () => {
   it('stops descending past its depth limit', () => {
     const deep = { a: { b: { c: { d: { e: { f: { g: 'too far' } } } } } } }
 
-    expect(redact(deep)).toEqual({ a: { b: { c: { d: { e: { f: '[redacted]' } } } } } })
+    expect(Redactor.redact(deep)).toEqual({ a: { b: { c: { d: { e: { f: '[redacted]' } } } } } })
   })
 
   it('terminates on a cyclic structure', () => {
@@ -125,7 +125,7 @@ describe('redact', () => {
 
     cyclic.self = cyclic
 
-    expect(() => redact(cyclic)).not.toThrow()
+    expect(() => Redactor.redact(cyclic)).not.toThrow()
   })
 
   /*
@@ -135,17 +135,17 @@ describe('redact', () => {
   it('returns an Error untouched for the logger to expand', () => {
     const error = new Error('boom')
 
-    expect(redact({ error }).error).toBe(error)
+    expect(Redactor.redact({ error }).error).toBe(error)
   })
 
   it.each([[null], [undefined], [7], ['plain'], [true]])('returns %p unchanged', value => {
-    expect(redact(value)).toBe(value)
+    expect(Redactor.redact(value)).toBe(value)
   })
 
   it('does not mutate what it was given', () => {
     const original = { apiKey: 'live-key' }
 
-    redact(original)
+    Redactor.redact(original)
 
     expect(original.apiKey).toBe('live-key')
   })

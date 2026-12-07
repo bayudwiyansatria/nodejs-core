@@ -52,7 +52,7 @@
 /**
  * Core
  */
-export { configure, LogFields, Logger, resolve, Retry, Service } from '@/core'
+export { ConfigurationRegistry, configure, LogFields, Logger, resolve, Retry, Service } from '@/core'
 export type { RetryOptions } from '@/core'
 
 /**
@@ -63,7 +63,7 @@ export { NoopCacheStore, NoopMessageQueue, NoopRateLimiter, NoopTelemetrySink } 
 /**
  * Constants
  */
-export { systemDefaults } from '@/constants'
+export { SystemDefaults, systemDefaults } from '@/constants'
 
 /**
  * Exceptions
@@ -73,7 +73,7 @@ export { ConfigurationError, MissingCapabilityError } from '@/exceptions'
 /**
  * Security
  */
-export { redact, timingSafeEqual } from '@/security'
+export { Redactor, redact, SafeComparison, timingSafeEqual } from '@/security'
 
 /**
  * Utilities
