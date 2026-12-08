@@ -5,12 +5,14 @@
  *
  * @remarks
  * Plain data throughout — no behaviour, no vendor handles, nothing that needs a
- * request to exist. Three groups:
+ * request to exist. Four groups:
  *
  * - [`capabilities/`](./capabilities/index.ts) — what the application needs from
  *   its platform, which an adapter package implements.
  * - [`logging/`](./logging/index.ts) — the severity scale, the settings that set
  *   a threshold against it, and the ambient fields a line carries.
+ * - [`tokens/`](./tokens/index.ts) — what a platform API token is checked
+ *   against, and what a verified one says.
  * - The rest, flat: {@link SecuritySettings} and the
  *   {@link SystemConfiguration} that joins it to the logging settings, the
  *   {@link Overrides} applied over either, and {@link APIResponse} — what a
@@ -34,6 +36,8 @@ export type { SecuritySettings } from '@/types/SecuritySettings'
 export type { SystemConfiguration } from '@/types/SystemConfiguration'
 
 export type { LogContext, LoggingSettings, LogLevel } from '@/types/logging'
+
+export type { ApiTokenClaims, ApiTokenRoute, ApiTokenSettings } from '@/types/tokens'
 
 export type {
   Capability,

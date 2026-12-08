@@ -10,9 +10,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and releases
 
 ## [Unreleased]
 
+Planned as 1.5.0. See the [2026-12-08 changes log](docs/changes-log/2026-12-08.md).
+
+### Added
+
+- **`ApiTokenVerifier`**, which checks a platform API token: an HS256 JWT with the issuer, audience, lifetime and a
+  subject the settings require. `verify(token, secret, options)` answers the token's subject and scopes, or `null` for
+  any token it refuses, without saying why. `routeFor(routes, method, path)` answers the route that accepts a token for
+  a request, if any; a route opens `GET` and `HEAD` unless it names its methods
+- **`ApiTokenSettings`, `ApiTokenRoute` and `ApiTokenClaims`**, the contract between the authentication center that
+  signs tokens and the Workers that accept them. An adapter's security middleware takes the settings
+
 ### Documentation
 
 - Standardized service-name examples across source comments, tests, and documentation.
+- The README's public API table lists the Errors and Utilities rows again; a 1.4.0 edit had folded them into the
+  deprecation note.
 
 ### Security
 

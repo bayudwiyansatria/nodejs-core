@@ -20,6 +20,7 @@
 
 ## Changes Log
 
+- [2026-12-08 — API token verification moves into the kernel](changes-log/2026-12-08.md)
 - [2026-12-06 — The house style, and a clean audit](changes-log/2026-12-06.md)
 - [2026-10-26 — Readability and formatting checks](changes-log/2026-10-26.md)
 - [2026-09-17 — `Retry` moves in after all](changes-log/2026-09-17.md)

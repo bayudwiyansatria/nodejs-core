@@ -73,7 +73,7 @@ export { ConfigurationError, MissingCapabilityError } from '@/exceptions'
 /**
  * Security
  */
-export { Redactor, redact, SafeComparison, timingSafeEqual } from '@/security'
+export { ApiTokenVerifier, Redactor, redact, SafeComparison, timingSafeEqual } from '@/security'
 
 /**
  * Utilities
@@ -85,6 +85,9 @@ export { Json, List, Signature, Text, Time } from '@/utils'
  */
 export type {
   APIResponse,
+  ApiTokenClaims,
+  ApiTokenRoute,
+  ApiTokenSettings,
   Capability,
   CacheStore,
   CoordinationStore,

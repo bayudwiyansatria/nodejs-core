@@ -21,6 +21,7 @@
  * @version 1.0.0
  * @since 1.0.0
  */
+export { ApiTokenVerifier } from '@/security/ApiTokenVerifier'
 export { Redactor } from '@/security/Redactor'
 export { SafeComparison } from '@/security/SafeComparison'
 export { redact } from '@/deprecated/redact'
