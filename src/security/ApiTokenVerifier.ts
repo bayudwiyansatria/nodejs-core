@@ -4,40 +4,63 @@
 import type { ApiTokenSettings } from '@/types/ApiTokenSettings'
 import type { ApiTokenClaims } from '@/types/tokens/ApiTokenClaims'
 import type { ApiTokenRoute } from '@/types/tokens/ApiTokenRoute'
+import type { PublicSigningKey } from '@/types/tokens/PublicSigningKey'
+import type { SigningKeySource } from '@/types/tokens/SigningKeySource'
 
 /**
- * Verifies a platform API token: an HS256 JWT with an issuer, an audience, a lifetime and scopes.
+ * Verifies a platform API token: a JWT with an issuer, an audience, a lifetime and scopes.
  *
  * @remarks
- * `HS256` is pinned: a token whose header names any other algorithm, `none` included, is refused before its signature
- * is looked at, so a forged header cannot choose a weaker check. The signature is compared by `crypto.subtle.verify`,
+ * Two ways to verify, each pinning its algorithm. {@link ApiTokenVerifier.verifyWithKeys} checks an `ES256` token
+ * against the authentication center's published public keys, so the caller holds no secret and cannot mint a token;
+ * {@link ApiTokenVerifier.verify} checks an `HS256` token against a shared secret. A token whose header names any other
+ * algorithm, `none` included, is refused before its signature is looked at, so a forged header cannot choose a weaker
+ * check, and an `HS256` token is never accepted against a public key. The signature is compared by `crypto.subtle.verify`,
  * which does not leak timing. Every failure answers `null`; why a token was refused is not the caller's to learn.
  *
- * Nothing here knows a runtime. The adapter reads the secret from its environment and the token from the request, and
+ * Nothing here knows a runtime or fetches anything. The adapter supplies the keys or the secret and the token, and
  * answers the HTTP status; this decides only whether the token is good and whether a route accepts one.
  *
  * @example
  * ```ts
  * const route = ApiTokenVerifier.routeFor(settings.routes, request.method, path)
- * const claims = route && (await ApiTokenVerifier.verify(token, env.JWT_SECRET, settings))
+ * const claims = route && (await ApiTokenVerifier.verifyWithKeys(token, publishedKeys, settings))
  *
  * if (!claims) return unauthorized()
  * if (!claims.scopes.includes(route.scope)) return forbidden()
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.5.0
+ * @version 1.5.1
  * @since 1.5.0
  */
 export class ApiTokenVerifier {
   /**
-   * The one algorithm accepted.
+   * The one algorithm accepted with a shared secret.
    *
    * @author Bayu Dwiyan Satria
    * @version 1.5.0
    * @since 1.5.0
    */
   private static readonly ALGORITHM = 'HS256'
+
+  /**
+   * The one algorithm accepted with a published public key.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.1
+   * @since 1.5.1
+   */
+  private static readonly KEY_ALGORITHM = 'ES256'
+
+  /**
+   * The imported public keys, by `kid` and coordinates, so a key is imported once per isolate.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.1
+   * @since 1.5.1
+   */
+  private static readonly imported = new Map<string, Promise<Awaited<ReturnType<typeof crypto.subtle.importKey>>>>()
 
   /**
    * The clock difference tolerated when the settings name none, in seconds.
@@ -58,7 +81,11 @@ export class ApiTokenVerifier {
   private static readonly READ_METHODS = ['GET', 'HEAD']
 
   /**
-   * Verifies a token and answers its subject and scopes, or `null`.
+   * Verifies an `HS256` token against a shared secret, and answers its subject and scopes, or `null`.
+   *
+   * @remarks
+   * A shared secret lets whoever holds it mint tokens too. Prefer {@link ApiTokenVerifier.verifyWithKeys} wherever the
+   * authentication center publishes its keys.
    *
    * @param token The token as presented.
    * @param secret The signing secret.
@@ -67,7 +94,7 @@ export class ApiTokenVerifier {
    *   subject, or for another issuer or audience.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.5.0
+   * @version 1.5.1
    * @since 1.5.0
    */
   public static async verify(
@@ -110,27 +137,75 @@ export class ApiTokenVerifier {
         return null
       }
 
-      const claims = JSON.parse(ApiTokenVerifier.text(payload)) as Record<string, unknown>
-      const now = Math.floor(Date.now() / 1000)
-      const skew = options.clockSkew ?? ApiTokenVerifier.CLOCK_SKEW
+      return ApiTokenVerifier.accept(payload, options)
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Verifies an `ES256` token against published public keys, and answers its subject and scopes, or `null`.
+   *
+   * @remarks
+   * The header must name `ES256` and a `kid`; the key comes from `keys`, which an adapter fills from the authentication
+   * center's key set. A token for an unknown `kid`, or a key the source cannot supply, is refused.
+   *
+   * @param token The token as presented.
+   * @param keys Where the public keys come from.
+   * @param options The issuer and audience it must carry, and the clock skew tolerated, in seconds.
+   * @returns The claims, or `null` for any token that is malformed, mis-signed, for an unknown key, expired, not yet
+   *   valid, without a subject, or for another issuer or audience.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.1
+   * @since 1.5.1
+   */
+  public static async verifyWithKeys(
+    token: string | null | undefined,
+    keys: SigningKeySource,
+    options: Pick<ApiTokenSettings, 'issuer' | 'audience' | 'clockSkew'>
+  ): Promise<ApiTokenClaims | null> {
+    if (!token) {
+      return null
+    }
+
+    try {
+      const segments = token.split('.')
+
+      if (segments.length !== 3) {
+        return null
+      }
+
+      const [header, payload, signature] = segments
+      const { alg, kid } = JSON.parse(ApiTokenVerifier.text(header)) as { alg?: unknown; kid?: unknown }
+
+      if (alg !== ApiTokenVerifier.KEY_ALGORITHM || typeof kid !== 'string' || kid.length === 0) {
+        return null
+      }
+
+      const published = await keys.key(kid)
 
       if (
-        typeof claims.sub !== 'string' ||
-        claims.sub.length === 0 ||
-        typeof claims.exp !== 'number' ||
-        claims.exp + skew < now ||
-        (typeof claims.nbf === 'number' && claims.nbf - skew > now) ||
-        claims.iss !== options.issuer ||
-        claims.aud !== options.audience
+        !published ||
+        published.kty !== 'EC' ||
+        published.crv !== 'P-256' ||
+        (published.alg !== undefined && published.alg !== ApiTokenVerifier.KEY_ALGORITHM)
       ) {
         return null
       }
 
-      const scopes = Array.isArray(claims.scopes)
-        ? claims.scopes.filter((scope): scope is string => typeof scope === 'string')
-        : []
+      const signed = await crypto.subtle.verify(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        await ApiTokenVerifier.publicKey(published),
+        ApiTokenVerifier.bytes(signature),
+        new TextEncoder().encode(`${header}.${payload}`)
+      )
 
-      return { subject: claims.sub, scopes }
+      if (!signed) {
+        return null
+      }
+
+      return ApiTokenVerifier.accept(payload, options)
     } catch {
       return null
     }
@@ -160,6 +235,69 @@ export class ApiTokenVerifier {
           .includes(method.toUpperCase()) &&
         (route.pattern.endsWith('/*') ? path.startsWith(route.pattern.slice(0, -1)) : path === route.pattern)
     )
+  }
+
+  /**
+   * Checks a signed payload's claims and answers its subject and scopes, or `null`.
+   *
+   * @param payload The payload segment, base64url.
+   * @param options The issuer and audience it must carry, and the clock skew tolerated, in seconds.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.1
+   * @since 1.5.1
+   */
+  private static accept(
+    payload: string,
+    options: Pick<ApiTokenSettings, 'issuer' | 'audience' | 'clockSkew'>
+  ): ApiTokenClaims | null {
+    const claims = JSON.parse(ApiTokenVerifier.text(payload)) as Record<string, unknown>
+    const now = Math.floor(Date.now() / 1000)
+    const skew = options.clockSkew ?? ApiTokenVerifier.CLOCK_SKEW
+
+    if (
+      typeof claims.sub !== 'string' ||
+      claims.sub.length === 0 ||
+      typeof claims.exp !== 'number' ||
+      claims.exp + skew < now ||
+      (typeof claims.nbf === 'number' && claims.nbf - skew > now) ||
+      claims.iss !== options.issuer ||
+      claims.aud !== options.audience
+    ) {
+      return null
+    }
+
+    const scopes = Array.isArray(claims.scopes)
+      ? claims.scopes.filter((scope): scope is string => typeof scope === 'string')
+      : []
+
+    return { subject: claims.sub, scopes }
+  }
+
+  /**
+   * Imports a published key for verifying, once per isolate.
+   *
+   * @param published The public key.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.1
+   * @since 1.5.1
+   */
+  private static publicKey(published: PublicSigningKey): Promise<Awaited<ReturnType<typeof crypto.subtle.importKey>>> {
+    const id = `${published.kid}:${published.x}:${published.y}`
+    let key = ApiTokenVerifier.imported.get(id)
+
+    if (!key) {
+      const { kty, crv, x, y } = published
+
+      key = crypto.subtle.importKey('jwk', { kty, crv, x, y }, { name: 'ECDSA', namedCurve: 'P-256' }, false, [
+        'verify'
+      ])
+      key.catch(() => ApiTokenVerifier.imported.delete(id))
+      ApiTokenVerifier.imported.set(id, key)
+    }
+
+    return key
   }
 
   /**

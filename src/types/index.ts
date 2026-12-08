@@ -37,7 +37,13 @@ export type { SystemConfiguration } from '@/types/SystemConfiguration'
 
 export type { LogContext, LoggingSettings, LogLevel } from '@/types/logging'
 
-export type { ApiTokenClaims, ApiTokenRoute, ApiTokenSettings } from '@/types/tokens'
+export type {
+  ApiTokenClaims,
+  ApiTokenRoute,
+  ApiTokenSettings,
+  PublicSigningKey,
+  SigningKeySource
+} from '@/types/tokens'
 
 export type {
   Capability,

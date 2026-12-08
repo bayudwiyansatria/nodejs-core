@@ -9,15 +9,17 @@ import type { ApiTokenRoute } from '@/types/tokens/ApiTokenRoute'
  * Which routes accept a platform API token besides the estate key, and how a token is checked.
  *
  * @remarks
- * A token is an HS256 JWT the authentication center signs when a platform API key is exchanged: the person as `sub`,
- * the key's `scopes`, and an audience apart from the session's, so a session cannot be presented as a token. The
- * secret is read from the runtime's environment under `secretName`, `JWT_SECRET` by default, and never configured in
- * code.
+ * A token is a JWT the authentication center signs when a platform API key is exchanged: the person as `sub`, the
+ * key's `scopes`, and an audience apart from the session's, so a session cannot be presented as a token.
+ *
+ * With `keySetUrl`, a token is an `ES256` JWT checked against the public keys published there, and the deployment holds
+ * no secret. Without it, a token is an `HS256` JWT checked against the secret read from the runtime's environment
+ * under `secretName`, `JWT_SECRET` by default, never configured in code.
  *
  * An adapter's security middleware takes these settings; without them it accepts the estate key alone.
  *
  * @author Bayu Dwiyan Satria
- * @version 1.5.0
+ * @version 1.5.1
  * @since 1.5.0
  */
 export interface ApiTokenSettings {
@@ -49,10 +51,24 @@ export interface ApiTokenSettings {
   routes: ApiTokenRoute[]
 
   /**
-   * The environment key holding the signing secret. Defaults to `JWT_SECRET`.
+   * Where the authentication center publishes the public keys its tokens verify with, such as
+   * `https://account.bayudwiyansatria.com/api/v1/auth/jwks.json`.
+   *
+   * @remarks
+   * When set, tokens are checked against these keys and `secretName` is not read. The adapter fetches and caches the
+   * set; the kernel fetches nothing.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.5.0
+   * @version 1.5.1
+   * @since 1.5.1
+   */
+  keySetUrl?: string
+
+  /**
+   * The environment key holding the signing secret, when `keySetUrl` is not set. Defaults to `JWT_SECRET`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.1
    * @since 1.5.0
    */
   secretName?: string

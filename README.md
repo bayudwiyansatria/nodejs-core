@@ -192,31 +192,31 @@ The package includes focused helpers for common service concerns:
 import { ApiTokenVerifier, Json, List, Redactor, SafeComparison, Signature, Text, Time } from '@bayudwiyansatria/core'
 ```
 
-| Export             | Purpose                                                        |
-| ------------------ | -------------------------------------------------------------- |
-| `Redactor`         | Remove credential-like fields before logging data              |
-| `SafeComparison`   | Compare strings without leaking timing information             |
-| `Signature`        | Create and verify HMAC-SHA-256 signatures                      |
-| `ApiTokenVerifier` | Verify a platform API token and find the route that accepts it |
-| `Json`             | Parse untrusted JSON without throwing                          |
-| `List`             | Split lists into bounded chunks                                |
-| `Text`             | Trim, truncate, and test blank strings                         |
-| `Time`             | Read timestamps and calculate elapsed time                     |
+| Export             | Purpose                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `Redactor`         | Remove credential-like fields before logging data                                      |
+| `SafeComparison`   | Compare strings without leaking timing information                                     |
+| `Signature`        | Create and verify HMAC-SHA-256 signatures                                              |
+| `ApiTokenVerifier` | Verify a platform API token against published keys, and find the route that accepts it |
+| `Json`             | Parse untrusted JSON without throwing                                                  |
+| `List`             | Split lists into bounded chunks                                                        |
+| `Text`             | Trim, truncate, and test blank strings                                                 |
+| `Time`             | Read timestamps and calculate elapsed time                                             |
 
 ## Public API
 
 Everything exported from [`src/index.ts`](src/index.ts) is public API.
 
-| Category      | Main exports                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------------------- |
-| Services      | `Service`, `APIResponse`                                                                                |
-| Capabilities  | `Capability`, ten capability interfaces, four no-op implementations                                     |
-| Configuration | `ConfigurationRegistry`, `SystemDefaults`, `SystemConfiguration`, `Overrides`, settings types           |
-| Observability | `Logger`, `LogFields`, `LogContext`, `LogLevel`, `LoggingSettings`                                      |
-| Resilience    | `Retry`, `RetryOptions`                                                                                 |
-| Security      | `Redactor`, `SafeComparison`, `ApiTokenVerifier`, `ApiTokenSettings`, `ApiTokenRoute`, `ApiTokenClaims` |
-| Errors        | `ConfigurationError`, `MissingCapabilityError`                                                          |
-| Utilities     | `Json`, `List`, `Signature`, `Text`, `Time`                                                             |
+| Category      | Main exports                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| Services      | `Service`, `APIResponse`                                                                                        |
+| Capabilities  | `Capability`, ten capability interfaces, four no-op implementations                                             |
+| Configuration | `ConfigurationRegistry`, `SystemDefaults`, `SystemConfiguration`, `Overrides`, settings types                   |
+| Observability | `Logger`, `LogFields`, `LogContext`, `LogLevel`, `LoggingSettings`                                              |
+| Resilience    | `Retry`, `RetryOptions`                                                                                         |
+| Security      | `Redactor`, `SafeComparison`, `ApiTokenVerifier`, the `ApiToken*` types, `PublicSigningKey`, `SigningKeySource` |
+| Errors        | `ConfigurationError`, `MissingCapabilityError`                                                                  |
+| Utilities     | `Json`, `List`, `Signature`, `Text`, `Time`                                                                     |
 
 Deprecated in 1.4.0 and removed in 2.0.0: `configure`, `resolve`, `systemDefaults`, `redact` and `timingSafeEqual`, the
 1.3 names of `ConfigurationRegistry.configure`, `ConfigurationRegistry.resolve`, `SystemDefaults.value`,

@@ -10,6 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and releases
 
 ## [Unreleased]
 
+Planned as 1.5.1. See the [2026-12-08 changes log](docs/changes-log/2026-12-08.md).
+
+### Added
+
+- **`ApiTokenVerifier.verifyWithKeys(token, keys, options)`**, which checks an `ES256` token against the public keys the
+  authentication center publishes, so a deployment verifies tokens without holding any secret and cannot mint one. The
+  header must name `ES256` and a `kid`; an `HS256` or unsigned token, an unknown `kid` and a key for another algorithm
+  or curve are refused
+- **`ApiTokenSettings.keySetUrl`**, where the keys are published, and **`PublicSigningKey`** and **`SigningKeySource`**,
+  the key and the interface an adapter implements to fetch and cache the set; the kernel fetches nothing
+
 ### Documentation
 
 - Standardized service-name examples across source comments, tests, and documentation.

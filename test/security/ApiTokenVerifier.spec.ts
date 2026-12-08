@@ -50,6 +50,122 @@ describe('ApiTokenVerifier', () => {
     ...overrides
   })
 
+  describe('verifyWithKeys', () => {
+    type Pair = {
+      privateKey: Parameters<typeof crypto.subtle.sign>[1]
+      publicKey: Parameters<typeof crypto.subtle.exportKey>[1]
+    }
+
+    const generate = async () =>
+      (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+        'sign',
+        'verify'
+      ])) as unknown as Pair
+
+    /**
+     * The published form of a pair's public key, as the authentication center's key set lists it.
+     */
+    const publish = async (pair: Pair, kid: string) => {
+      const { kty, crv, x, y } = (await crypto.subtle.exportKey('jwk', pair.publicKey)) as Record<string, string>
+
+      return { kty, crv, x, y, kid, alg: 'ES256' }
+    }
+
+    /**
+     * Signs an ES256 token with the given claims and header.
+     */
+    const signEs256 = async (pair: Pair, payload: Record<string, unknown>, header: Record<string, unknown>) => {
+      const encode = (value: unknown) => base64url(new TextEncoder().encode(JSON.stringify(value)))
+      const message = `${encode({ typ: 'JWT', ...header })}.${encode(payload)}`
+      const signature = new Uint8Array(
+        await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, new TextEncoder().encode(message))
+      )
+
+      return `${message}.${base64url(signature)}`
+    }
+
+    let pair: Pair
+    let other: Pair
+    let keys: Record<string, Awaited<ReturnType<typeof publish>>>
+    const source = { key: async (kid: string) => keys[kid] ?? null }
+
+    beforeAll(async () => {
+      pair = await generate()
+      other = await generate()
+      keys = { k1: await publish(pair, 'k1') }
+    })
+
+    it('answers the subject and scopes of a token signed by a published key', async () => {
+      const token = await signEs256(pair, claims(), { alg: 'ES256', kid: 'k1' })
+
+      expect(await ApiTokenVerifier.verifyWithKeys(token, source, OPTIONS)).toEqual({
+        subject: 'person-1',
+        scopes: ['market:read']
+      })
+      expect(await ApiTokenVerifier.verifyWithKeys(token, source, OPTIONS)).not.toBeNull()
+    })
+
+    it('refuses a token for a kid the source does not know', async () => {
+      const token = await signEs256(pair, claims(), { alg: 'ES256', kid: 'k9' })
+
+      expect(await ApiTokenVerifier.verifyWithKeys(token, source, OPTIONS)).toBeNull()
+    })
+
+    it('refuses a token signed by another key under a published kid', async () => {
+      const token = await signEs256(other, claims(), { alg: 'ES256', kid: 'k1' })
+
+      expect(await ApiTokenVerifier.verifyWithKeys(token, source, OPTIONS)).toBeNull()
+    })
+
+    it('refuses an HS256 or unsigned token, whatever key it names', async () => {
+      const hs256 = await sign(claims())
+      const none = (await signEs256(pair, claims(), { alg: 'none', kid: 'k1' })).split('.').slice(0, 2).join('.') + '.'
+
+      expect(await ApiTokenVerifier.verifyWithKeys(hs256, source, OPTIONS)).toBeNull()
+      expect(await ApiTokenVerifier.verifyWithKeys(none, source, OPTIONS)).toBeNull()
+    })
+
+    it('refuses a token without a kid', async () => {
+      const token = await signEs256(pair, claims(), { alg: 'ES256' })
+
+      expect(await ApiTokenVerifier.verifyWithKeys(token, source, OPTIONS)).toBeNull()
+    })
+
+    it.each([
+      ['an expired token', { exp: now() - 120 }],
+      ['another audience, such as a session', { aud: 'example' }],
+      ['another issuer', { iss: 'https://evil.example' }],
+      ['no subject', { sub: '' }]
+    ])('refuses %s', async (_label, overrides) => {
+      const token = await signEs256(pair, claims(overrides), { alg: 'ES256', kid: 'k1' })
+
+      expect(await ApiTokenVerifier.verifyWithKeys(token, source, OPTIONS)).toBeNull()
+    })
+
+    it('refuses a key the source publishes for another algorithm or curve', async () => {
+      const token = await signEs256(pair, claims(), { alg: 'ES256', kid: 'k1' })
+      const published = keys.k1
+
+      for (const wrong of [
+        { ...published, alg: 'RS256' },
+        { ...published, crv: 'P-384' },
+        { ...published, kty: 'RSA' }
+      ]) {
+        expect(await ApiTokenVerifier.verifyWithKeys(token, { key: async () => wrong }, OPTIONS)).toBeNull()
+      }
+    })
+
+    it('refuses when the source fails or has nothing, and for no token', async () => {
+      const token = await signEs256(pair, claims(), { alg: 'ES256', kid: 'k1' })
+      const failing = { key: () => Promise.reject(new Error('unreachable')) }
+
+      expect(await ApiTokenVerifier.verifyWithKeys(token, failing, OPTIONS)).toBeNull()
+      expect(await ApiTokenVerifier.verifyWithKeys(token, { key: async () => null }, OPTIONS)).toBeNull()
+      expect(await ApiTokenVerifier.verifyWithKeys(undefined, source, OPTIONS)).toBeNull()
+      expect(await ApiTokenVerifier.verifyWithKeys('not.a.token', source, OPTIONS)).toBeNull()
+    })
+  })
+
   describe('verify', () => {
     it('answers the subject and scopes of a valid token', async () => {
       expect(await ApiTokenVerifier.verify(await sign(claims()), SECRET, OPTIONS)).toEqual({
