@@ -9,6 +9,7 @@
 
 ## Release Information
 
+- [1.5.0 — Platform API token verification](release-notes/1.5.0.md)
 - [1.4.0 — Classes, with the old names kept until 2.0.0](release-notes/1.4.0.md)
 - [1.3.2 — Development security fixes and readability](release-notes/1.3.2.md)
 - [1.3.1 — `Retry` joins the settings it reads](release-notes/1.3.1.md)
@@ -20,7 +21,7 @@
 
 ## Changes Log
 
-- [2026-12-08 — API token verification moves into the kernel](changes-log/2026-12-08.md)
+- [2026-12-08 — API token verification in the kernel](changes-log/2026-12-08.md)
 - [2026-12-06 — The house style, and a clean audit](changes-log/2026-12-06.md)
 - [2026-10-26 — Readability and formatting checks](changes-log/2026-10-26.md)
 - [2026-09-17 — `Retry` moves in after all](changes-log/2026-09-17.md)

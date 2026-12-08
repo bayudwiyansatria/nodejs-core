@@ -10,7 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and releases
 
 ## [Unreleased]
 
-Planned as 1.5.0. See the [2026-12-08 changes log](docs/changes-log/2026-12-08.md).
+### Documentation
+
+- Standardized service-name examples across source comments, tests, and documentation.
+
+### Security
+
+- Ignored local environment files to reduce accidental credential commits.
+
+## [1.5.0] - 2026-12-08
+
+Platform API token verification, the contract between the authentication center and the services that accept its tokens.
+See the [release notes](docs/release-notes/1.5.0.md) and the [2026-12-08 changes log](docs/changes-log/2026-12-08.md).
 
 ### Added
 
@@ -19,17 +30,17 @@ Planned as 1.5.0. See the [2026-12-08 changes log](docs/changes-log/2026-12-08.m
   any token it refuses, without saying why. `routeFor(routes, method, path)` answers the route that accepts a token for
   a request, if any; a route opens `GET` and `HEAD` unless it names its methods
 - **`ApiTokenSettings`, `ApiTokenRoute` and `ApiTokenClaims`**, the contract between the authentication center that
-  signs tokens and the Workers that accept them. An adapter's security middleware takes the settings
+  signs tokens and the services that accept them. An adapter's security middleware takes the settings
 
-### Documentation
+### Changed
 
-- Standardized service-name examples across source comments, tests, and documentation.
+- The Release workflow's GitHub Pages job grants `pages: write` and `id-token: write`, which the shared Pages workflow
+  cannot grant itself
+
+### Fixed
+
 - The README's public API table lists the Errors and Utilities rows again; a 1.4.0 edit had folded them into the
-  deprecation note.
-
-### Security
-
-- Ignored local environment files to reduce accidental credential commits.
+  deprecation note
 
 ## [1.4.0] - 2026-12-07
 
