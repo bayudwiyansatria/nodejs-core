@@ -13,7 +13,7 @@
  */
 export interface ApiTokenRoute {
   /**
-   * The path, or a prefix ending in `/*`, such as `/api/v1/stocks/*`.
+   * The path, or a prefix ending in `/*`, such as `/api/v1/items/*`.
    *
    * @author Bayu Dwiyan Satria
    * @version 1.5.0
@@ -31,7 +31,7 @@ export interface ApiTokenRoute {
   methods?: string[]
 
   /**
-   * The scope the token must carry, such as `market:read`.
+   * The scope the token must carry, such as `items:read`.
    *
    * @author Bayu Dwiyan Satria
    * @version 1.5.0

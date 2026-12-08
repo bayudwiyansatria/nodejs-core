@@ -42,7 +42,7 @@ describe('ApiTokenVerifier', () => {
   const now = () => Math.floor(Date.now() / 1000)
   const claims = (overrides: Record<string, unknown> = {}) => ({
     sub: 'person-1',
-    scopes: ['market:read'],
+    scopes: ['items:read'],
     iss: ISSUER,
     aud: AUDIENCE,
     iat: now(),
@@ -100,7 +100,7 @@ describe('ApiTokenVerifier', () => {
 
       expect(await ApiTokenVerifier.verifyWithKeys(token, source, OPTIONS)).toEqual({
         subject: 'person-1',
-        scopes: ['market:read']
+        scopes: ['items:read']
       })
       expect(await ApiTokenVerifier.verifyWithKeys(token, source, OPTIONS)).not.toBeNull()
     })
@@ -170,7 +170,7 @@ describe('ApiTokenVerifier', () => {
     it('answers the subject and scopes of a valid token', async () => {
       expect(await ApiTokenVerifier.verify(await sign(claims()), SECRET, OPTIONS)).toEqual({
         subject: 'person-1',
-        scopes: ['market:read']
+        scopes: ['items:read']
       })
     })
 
@@ -230,27 +230,27 @@ describe('ApiTokenVerifier', () => {
 
   describe('routeFor', () => {
     const routes: ApiTokenRoute[] = [
-      { pattern: '/api/v1/stocks/*', scope: 'market:read' },
-      { pattern: '/api/v1/orders', methods: ['post'], scope: 'market:write' }
+      { pattern: '/api/v1/items/*', scope: 'items:read' },
+      { pattern: '/api/v1/orders', methods: ['post'], scope: 'items:write' }
     ]
 
     it('matches a prefix pattern for reads by default', () => {
-      expect(ApiTokenVerifier.routeFor(routes, 'GET', '/api/v1/stocks/listings')?.scope).toBe('market:read')
-      expect(ApiTokenVerifier.routeFor(routes, 'head', '/api/v1/stocks/listings')?.scope).toBe('market:read')
+      expect(ApiTokenVerifier.routeFor(routes, 'GET', '/api/v1/items/list')?.scope).toBe('items:read')
+      expect(ApiTokenVerifier.routeFor(routes, 'head', '/api/v1/items/list')?.scope).toBe('items:read')
     })
 
     it('opens no write a route does not name: a read scope never opens a write', () => {
-      expect(ApiTokenVerifier.routeFor(routes, 'POST', '/api/v1/stocks/listings')).toBeUndefined()
+      expect(ApiTokenVerifier.routeFor(routes, 'POST', '/api/v1/items/list')).toBeUndefined()
     })
 
     it('matches an exact pattern only on its own path and named methods, in any case', () => {
-      expect(ApiTokenVerifier.routeFor(routes, 'POST', '/api/v1/orders')?.scope).toBe('market:write')
+      expect(ApiTokenVerifier.routeFor(routes, 'POST', '/api/v1/orders')?.scope).toBe('items:write')
       expect(ApiTokenVerifier.routeFor(routes, 'GET', '/api/v1/orders')).toBeUndefined()
       expect(ApiTokenVerifier.routeFor(routes, 'POST', '/api/v1/orders/1')).toBeUndefined()
     })
 
     it('answers nothing for a path no route names', () => {
-      expect(ApiTokenVerifier.routeFor(routes, 'GET', '/api/v1/scrapers')).toBeUndefined()
+      expect(ApiTokenVerifier.routeFor(routes, 'GET', '/api/v1/admin')).toBeUndefined()
     })
   })
 })

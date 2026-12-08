@@ -24,7 +24,7 @@ import type { ApiTokenRoute } from '@/types/tokens/ApiTokenRoute'
  */
 export interface ApiTokenSettings {
   /**
-   * The `iss` a token must carry, such as `https://account.bayudwiyansatria.com`.
+   * The `iss` a token must carry, such as `https://auth.example.com`.
    *
    * @author Bayu Dwiyan Satria
    * @version 1.5.0
@@ -33,7 +33,7 @@ export interface ApiTokenSettings {
   issuer: string
 
   /**
-   * The `aud` a token must carry, such as `bayudwiyansatria-api`.
+   * The `aud` a token must carry, such as `example-api`.
    *
    * @author Bayu Dwiyan Satria
    * @version 1.5.0
@@ -52,7 +52,7 @@ export interface ApiTokenSettings {
 
   /**
    * Where the authentication center publishes the public keys its tokens verify with, such as
-   * `https://account.bayudwiyansatria.com/api/v1/auth/jwks.json`.
+   * `https://auth.example.com/.well-known/jwks.json`.
    *
    * @remarks
    * When set, tokens are checked against these keys and `secretName` is not read. The adapter fetches and caches the

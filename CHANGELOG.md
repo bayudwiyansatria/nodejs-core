@@ -10,7 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and releases
 
 ## [Unreleased]
 
-Planned as 1.5.1. See the [2026-12-08 changes log](docs/changes-log/2026-12-08.md).
+### Documentation
+
+- Standardized service-name examples across source comments, tests, and documentation.
+
+### Security
+
+- Ignored local environment files to reduce accidental credential commits.
+
+## [1.5.1] - 2026-12-08
+
+API tokens verified against the authentication center's published keys, so a service holds no signing secret. See the
+[release notes](docs/release-notes/1.5.1.md) and the [2026-12-08 changes log](docs/changes-log/2026-12-08.md).
 
 ### Added
 
@@ -21,13 +32,9 @@ Planned as 1.5.1. See the [2026-12-08 changes log](docs/changes-log/2026-12-08.m
 - **`ApiTokenSettings.keySetUrl`**, where the keys are published, and **`PublicSigningKey`** and **`SigningKeySource`**,
   the key and the interface an adapter implements to fetch and cache the set; the kernel fetches nothing
 
-### Documentation
+### Changed
 
-- Standardized service-name examples across source comments, tests, and documentation.
-
-### Security
-
-- Ignored local environment files to reduce accidental credential commits.
+- `verify` and `verifyWithKeys` share one private claim check, so the two cannot drift apart
 
 ## [1.5.0] - 2026-12-08
 

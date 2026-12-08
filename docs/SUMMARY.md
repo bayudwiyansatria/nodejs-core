@@ -9,6 +9,7 @@
 
 ## Release Information
 
+- [1.5.1 — API tokens verified against published keys](release-notes/1.5.1.md)
 - [1.5.0 — Platform API token verification](release-notes/1.5.0.md)
 - [1.4.0 — Classes, with the old names kept until 2.0.0](release-notes/1.4.0.md)
 - [1.3.2 — Development security fixes and readability](release-notes/1.3.2.md)
