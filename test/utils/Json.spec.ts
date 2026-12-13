@@ -1,28 +1,62 @@
 import { Json } from '../../src/index'
 
+type Quote = {
+  symbol: string
+}
+
 describe('Json.parse', () => {
   it('parses an object', () => {
-    expect(Json.parse<{ symbol: string }>('{"symbol":"BBCA"}')).toEqual({ symbol: 'BBCA' })
+    const text = '{"symbol":"BBCA"}'
+    const expected: Quote = {
+      symbol: 'BBCA'
+    }
+
+    const parsed = Json.parse<Quote>(text)
+
+    expect(parsed).toEqual(expected)
   })
 
   it('parses an array', () => {
-    expect(Json.parse<number[]>('[1,2,3]')).toEqual([1, 2, 3])
+    const text = '[1,2,3]'
+    const expected = [1, 2, 3]
+
+    const parsed = Json.parse<number[]>(text)
+
+    expect(parsed).toEqual(expected)
   })
 
   it('answers null for malformed syntax rather than throwing', () => {
-    expect(Json.parse('{"symbol":')).toBeNull()
+    const text = '{"symbol":'
+
+    const parsed = Json.parse(text)
+
+    expect(parsed).toBeNull()
   })
 
   it('answers null for an empty body', () => {
-    expect(Json.parse('')).toBeNull()
+    const text = ''
+
+    const parsed = Json.parse(text)
+
+    expect(parsed).toBeNull()
   })
 
   it('answers null for a bare null literal', () => {
-    expect(Json.parse('null')).toBeNull()
+    const text = 'null'
+
+    const parsed = Json.parse(text)
+
+    expect(parsed).toBeNull()
   })
 
   it('preserves a falsy primitive that is still a value', () => {
-    expect(Json.parse<number>('0')).toBe(0)
-    expect(Json.parse<boolean>('false')).toBe(false)
+    const zeroText = '0'
+    const falseText = 'false'
+
+    const zero = Json.parse<number>(zeroText)
+    const no = Json.parse<boolean>(falseText)
+
+    expect(zero).toBe(0)
+    expect(no).toBe(false)
   })
 })

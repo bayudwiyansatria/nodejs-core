@@ -59,14 +59,16 @@ Configure the shared settings once during application startup, then create a str
 ```ts
 import { ConfigurationRegistry, Logger, SystemDefaults } from '@bayudwiyansatria/core'
 
-ConfigurationRegistry.configure(SystemDefaults.value)
+ConfigurationRegistry.shared.configure(SystemDefaults.value)
 
 const logger = Logger.fromEnv(
   {
     LOG_LEVEL: 'info',
     SERVICE_NAME: 'article-api'
   },
-  { component: 'ArticleService' }
+  {
+    component: 'ArticleService'
+  }
 )
 
 logger.info('service.started')
@@ -78,43 +80,64 @@ Applications using a platform adapter can combine its defaults with the system d
 import { ConfigurationRegistry, SystemDefaults } from '@bayudwiyansatria/core'
 import { platformDefaults } from '<adapter-package>'
 
-ConfigurationRegistry.configure({ ...SystemDefaults.value, ...platformDefaults }, overrides)
+ConfigurationRegistry.shared.configure(
+  {
+    ...SystemDefaults.value,
+    ...platformDefaults
+  },
+  overrides
+)
 ```
 
 ## Core concepts
 
 ### Configuration
 
-`ConfigurationRegistry.configure()` registers defaults and optional overrides. `ConfigurationRegistry.resolve()` reads
-the resulting settings from anywhere in the application:
+`ConfigurationRegistry.shared` is the registry the package reads. Its `configure()` registers defaults and optional
+overrides, and its `resolve()` reads the resulting settings from anywhere in the application:
 
 ```ts
 import { ConfigurationRegistry, SystemDefaults } from '@bayudwiyansatria/core'
 import type { LoggingSettings } from '@bayudwiyansatria/core'
 
-ConfigurationRegistry.configure(SystemDefaults.value, {
-  logging: { service: 'article-api' }
+const { configure, resolve } = ConfigurationRegistry.shared
+
+configure(SystemDefaults.value, {
+  logging: {
+    service: 'article-api'
+  }
 })
 
-const logging = ConfigurationRegistry.resolve<LoggingSettings>('logging')
+const logging = resolve<LoggingSettings>('logging')
 ```
 
 Overrides merge by field, so partial overrides retain unspecified defaults. Fields set to `undefined` are ignored. Call
-`ConfigurationRegistry.configure()` before resolving settings, and avoid calling `ConfigurationRegistry.resolve()` at
-module scope in adapters. See the [configuration guide](docs/reference/configuration.md) for initialization order, merge
-behavior, and troubleshooting.
+`configure()` before resolving settings, and avoid calling `resolve()` at module scope in adapters. See the
+[configuration guide](docs/reference/configuration.md) for initialization order, merge behavior, and troubleshooting.
 
 ### Structured logging
 
 `Logger` writes flat JSON lines suitable for log aggregation and indexing:
 
 ```ts
-const logger = Logger.fromEnv(process.env, { component: 'ArticleService' })
+const logger = Logger.fromEnv(process.env, {
+  component: 'ArticleService'
+})
 
-logger.info('article.created', { id: 42 })
-logger.error('external_api.failed', { status: 502 }, 'Upstream service returned an error')
+logger.info('article.created', {
+  id: 42
+})
+logger.error(
+  'external_api.failed',
+  {
+    status: 502
+  },
+  'Upstream service returned an error'
+)
 
-const requestLogger = logger.child({ requestId: 'req-123' })
+const requestLogger = logger.child({
+  requestId: 'req-123'
+})
 ```
 
 Each log call separates the stable event name, structured data, and human-readable message. Ambient context fields can
@@ -169,13 +192,14 @@ error handling can surface them appropriately.
 
 ### Bounded retries
 
-`Retry.run()` retries transient failures with exponential backoff. The default budget comes from `delivery.retries` and
-`delivery.retryBackoffMs`:
+A `Retry` instance retries transient failures with exponential backoff. The default budget comes from `delivery.retries`
+and `delivery.retryBackoffMs` in the shared registry; the constructor takes another registry and the wait between
+attempts, so a test can replace both:
 
 ```ts
 import { Retry } from '@bayudwiyansatria/core'
 
-const rates = await Retry.run(() => client.rates(), {
+const rates = await new Retry().run(() => client.rates(), {
   logger,
   event: 'rates.retry'
 })
@@ -203,6 +227,21 @@ import { ApiTokenVerifier, Json, List, Redactor, SafeComparison, Signature, Text
 | `Text`             | Trim, truncate, and test blank strings                                                 |
 | `Time`             | Read timestamps and calculate elapsed time                                             |
 
+A class that keeps state or depends on something a test needs to control is used as an instance: `Time` reads the clock,
+`Signature` and `ApiTokenVerifier` keep imported keys, and `ApiTokenVerifier` checks lifetimes against a `Time`. A
+helper whose answer depends only on its arguments stays static: `Json.parse`, `List.chunk`, the `Text` helpers,
+`Redactor.redact`, `SafeComparison.equals`, `Retry.isRetryable` and `ApiTokenVerifier.routeFor`.
+
+```ts
+const clock = new Time()
+const resumeSignature = await new Signature().sign(secret, 'session/resume/v1', sessionId)
+const claims = await new ApiTokenVerifier(clock).verifyWithKeys(apiToken, publishedKeys, settings)
+```
+
+`Signature` signs the resume value; `ApiTokenVerifier` checks the separately supplied API JWT.
+`Logger.fromEnv(env, context, clock)` also accepts a clock, shared by its child loggers. Overriding that clock's `now()`
+controls both ISO timestamps and elapsed time.
+
 ## Public API
 
 Everything exported from [`src/index.ts`](src/index.ts) is public API.
@@ -221,6 +260,11 @@ Everything exported from [`src/index.ts`](src/index.ts) is public API.
 Deprecated in 1.4.0 and removed in 2.0.0: `configure`, `resolve`, `systemDefaults`, `redact` and `timingSafeEqual`, the
 1.3 names of `ConfigurationRegistry.configure`, `ConfigurationRegistry.resolve`, `SystemDefaults.value`,
 `Redactor.redact` and `SafeComparison.equals`.
+
+Deprecated in 1.5.2 and removed in 2.0.0, in favour of their instance forms: the static
+`ConfigurationRegistry.configure`, `resolve`, `defaults` and `overrides` (use `ConfigurationRegistry.shared`),
+`Retry.run`, `Signature.sign` and `verify`, `ApiTokenVerifier.verify` and `verifyWithKeys`, and `Time.now`, `nowIso` and
+`since`.
 
 For signatures and detailed behavior, visit the
 [generated API reference](https://bayudwiyansatria.github.io/nodejs-core).
@@ -261,7 +305,7 @@ and loading a second embedded copy would create a separate registry and break er
 
 ## Development
 
-Development and CI use Node.js 22.
+Development and CI use Node.js 24.
 
 ```bash
 git clone https://github.com/bayudwiyansatria/nodejs-core.git
@@ -293,7 +337,7 @@ See the [readability guide](docs/reference/readability.md) for logical spacing, 
 
 - [Developer documentation](docs/README.md)
 - [Configuration reference](docs/reference/configuration.md)
-- [Latest release notes](docs/release-notes/1.5.1.md)
+- [Latest release notes](docs/release-notes/1.5.2.md)
 - [Latest engineering changes log](docs/changes-log/2026-09-17.md)
 - [Generated API reference](https://bayudwiyansatria.github.io/nodejs-core)
 - [Changelog](CHANGELOG.md)

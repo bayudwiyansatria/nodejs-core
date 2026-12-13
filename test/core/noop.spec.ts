@@ -4,20 +4,29 @@ describe('NoopCacheStore', () => {
   const cache = new NoopCacheStore()
 
   it('reports itself unavailable', () => {
-    expect(cache.isAvailable()).toBe(false)
+    const available = cache.isAvailable()
+
+    expect(available).toBe(false)
   })
 
   it('reads as a permanent miss', async () => {
-    await expect(cache.get()).resolves.toBeNull()
+    const value = await cache.get()
+
+    expect(value).toBeNull()
   })
 
   it('drops writes without throwing', async () => {
-    await expect(cache.set()).resolves.toBeUndefined()
-    await expect(cache.remove()).resolves.toBeUndefined()
+    const written = await cache.set()
+    const removed = await cache.remove()
+
+    expect(written).toBeUndefined()
+    expect(removed).toBeUndefined()
   })
 
   it('has no keys', async () => {
-    await expect(cache.keys()).resolves.toEqual([])
+    const keys = await cache.keys()
+
+    expect(keys).toEqual([])
   })
 
   /*
@@ -26,14 +35,21 @@ describe('NoopCacheStore', () => {
    * value — otherwise an unprovisioned cache turns every read into a null.
    */
   it('still returns the loaded value from remember', async () => {
-    await expect(cache.remember(null, 'key', async () => 'loaded')).resolves.toBe('loaded')
+    const key = 'key'
+    const load = async () => 'loaded'
+    const expected = 'loaded'
+
+    const remembered = await cache.remember(null, key, load)
+
+    expect(remembered).toBe(expected)
   })
 
   it('calls the loader on every remember, since nothing is retained', async () => {
+    const key = 'key'
     const load = jest.fn(async () => 'loaded')
 
-    await cache.remember(null, 'key', load)
-    await cache.remember(null, 'key', load)
+    await cache.remember(null, key, load)
+    await cache.remember(null, key, load)
 
     expect(load).toHaveBeenCalledTimes(2)
   })
@@ -41,7 +57,11 @@ describe('NoopCacheStore', () => {
 
 describe('NoopRateLimiter', () => {
   it('reports itself unavailable', () => {
-    expect(new NoopRateLimiter().isAvailable()).toBe(false)
+    const limiter = new NoopRateLimiter()
+
+    const available = limiter.isAvailable()
+
+    expect(available).toBe(false)
   })
 
   /*
@@ -49,11 +69,20 @@ describe('NoopRateLimiter', () => {
    * rather than to no service.
    */
   it('admits every request by default', async () => {
-    await expect(new NoopRateLimiter().admit()).resolves.toBe(true)
+    const limiter = new NoopRateLimiter()
+
+    const admitted = await limiter.admit()
+
+    expect(admitted).toBe(true)
   })
 
   it('can be constructed closed, to refuse instead', async () => {
-    await expect(new NoopRateLimiter(false).admit()).resolves.toBe(false)
+    const open = false
+    const limiter = new NoopRateLimiter(open)
+
+    const admitted = await limiter.admit()
+
+    expect(admitted).toBe(false)
   })
 })
 
@@ -61,7 +90,9 @@ describe('NoopMessageQueue', () => {
   const queue = new NoopMessageQueue()
 
   it('reports itself unavailable', () => {
-    expect(queue.isAvailable()).toBe(false)
+    const available = queue.isAvailable()
+
+    expect(available).toBe(false)
   })
 
   /*
@@ -69,8 +100,11 @@ describe('NoopMessageQueue', () => {
    * enqueued, and a caller that must know can act on the answer.
    */
   it('reports that nothing was enqueued', async () => {
-    await expect(queue.enqueue()).resolves.toBe(false)
-    await expect(queue.enqueueAll()).resolves.toBe(false)
+    const enqueued = await queue.enqueue()
+    const enqueuedAll = await queue.enqueueAll()
+
+    expect(enqueued).toBe(false)
+    expect(enqueuedAll).toBe(false)
   })
 })
 
@@ -78,11 +112,16 @@ describe('NoopTelemetrySink', () => {
   const sink = new NoopTelemetrySink()
 
   it('reports itself unavailable', () => {
-    expect(sink.isAvailable()).toBe(false)
+    const available = sink.isAvailable()
+
+    expect(available).toBe(false)
   })
 
   it('reports that nothing was recorded', () => {
-    expect(sink.request()).toBe(false)
-    expect(sink.event()).toBe(false)
+    const requestRecorded = sink.request()
+    const eventRecorded = sink.event()
+
+    expect(requestRecorded).toBe(false)
+    expect(eventRecorded).toBe(false)
   })
 })

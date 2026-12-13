@@ -1,4 +1,9 @@
 /**
+ * Utilities
+ */
+import { Time } from '@/utils/Time'
+
+/**
  * Types
  */
 import type { ApiTokenSettings } from '@/types/ApiTokenSettings'
@@ -11,9 +16,9 @@ import type { SigningKeySource } from '@/types/tokens/SigningKeySource'
  * Verifies a platform API token: a JWT with an issuer, an audience, a lifetime and scopes.
  *
  * @remarks
- * Two ways to verify, each pinning its algorithm. {@link ApiTokenVerifier.verifyWithKeys} checks an `ES256` token
+ * Two ways to verify, each pinning its algorithm. {@link ApiTokenVerifier#verifyWithKeys} checks an `ES256` token
  * against the authentication center's published public keys, so the caller holds no secret and cannot mint a token;
- * {@link ApiTokenVerifier.verify} checks an `HS256` token against a shared secret. A token whose header names any other
+ * {@link ApiTokenVerifier#verify} checks an `HS256` token against a shared secret. A token whose header names any other
  * algorithm, `none` included, is refused before its signature is looked at, so a forged header cannot choose a weaker
  * check, and an `HS256` token is never accepted against a public key. The signature is compared by `crypto.subtle.verify`,
  * which does not leak timing. Every failure answers `null`; why a token was refused is not the caller's to learn.
@@ -21,17 +26,22 @@ import type { SigningKeySource } from '@/types/tokens/SigningKeySource'
  * Nothing here knows a runtime or fetches anything. The adapter supplies the keys or the secret and the token, and
  * answers the HTTP status; this decides only whether the token is good and whether a route accepts one.
  *
+ * Verifying is instance behaviour, because it reads the clock and keeps the imported keys; a test passes its own
+ * {@link Time}. Every instance shares the isolate's key cache. Until 1.5.2 `verify` and `verifyWithKeys` were static
+ * methods, which remain as deprecated aliases until 2.0.0. Choosing a route depends only on its arguments, so
+ * {@link ApiTokenVerifier.routeFor} stays static.
+ *
  * @example
  * ```ts
  * const route = ApiTokenVerifier.routeFor(settings.routes, request.method, path)
- * const claims = route && (await ApiTokenVerifier.verifyWithKeys(token, publishedKeys, settings))
+ * const claims = route && (await new ApiTokenVerifier().verifyWithKeys(token, publishedKeys, settings))
  *
  * if (!claims) return unauthorized()
  * if (!claims.scopes.includes(route.scope)) return forbidden()
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.5.1
+ * @version 1.5.2
  * @since 1.5.0
  */
 export class ApiTokenVerifier {
@@ -55,6 +65,10 @@ export class ApiTokenVerifier {
 
   /**
    * The imported public keys, by `kid` and coordinates, so a key is imported once per isolate.
+   *
+   * @remarks
+   * Static because the isolate owns it, not an instance: every `ApiTokenVerifier` reads it through
+   * {@link ApiTokenVerifier#imported}.
    *
    * @author Bayu Dwiyan Satria
    * @version 1.5.1
@@ -81,10 +95,86 @@ export class ApiTokenVerifier {
   private static readonly READ_METHODS = ['GET', 'HEAD']
 
   /**
+   * The imported public keys this instance verifies with: the isolate's cache.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.5.2
+   */
+  private readonly imported: Map<string, Promise<Awaited<ReturnType<typeof crypto.subtle.importKey>>>> =
+    ApiTokenVerifier.imported
+
+  /**
+   * The clock a token's lifetime is checked against.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.5.2
+   */
+  private readonly clock: Time
+
+  /**
+   * Constructs an ApiTokenVerifier.
+   *
+   * @param clock The clock a token's lifetime is checked against. Defaults to the system clock.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.5.2
+   */
+  public constructor(clock: Time = new Time()) {
+    this.clock = clock
+  }
+
+  /**
+   * Verifies an `HS256` token against a shared secret with the system clock.
+   *
+   * @deprecated Use `new ApiTokenVerifier().verify(...)`. Removed in 2.0.0.
+   *
+   * @param token The token as presented.
+   * @param secret The signing secret.
+   * @param options The issuer and audience it must carry, and the clock skew tolerated, in seconds.
+   * @returns The claims, or `null` for any token that is refused.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.5.0
+   */
+  public static async verify(
+    token: string | null | undefined,
+    secret: string | null | undefined,
+    options: Pick<ApiTokenSettings, 'issuer' | 'audience' | 'clockSkew'>
+  ): Promise<ApiTokenClaims | null> {
+    return new ApiTokenVerifier().verify(token, secret, options)
+  }
+
+  /**
+   * Verifies an `ES256` token against published public keys with the system clock and the isolate's key cache.
+   *
+   * @deprecated Use `new ApiTokenVerifier().verifyWithKeys(...)`. Removed in 2.0.0.
+   *
+   * @param token The token as presented.
+   * @param keys Where the public keys come from.
+   * @param options The issuer and audience it must carry, and the clock skew tolerated, in seconds.
+   * @returns The claims, or `null` for any token that is refused.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.5.1
+   */
+  public static async verifyWithKeys(
+    token: string | null | undefined,
+    keys: SigningKeySource,
+    options: Pick<ApiTokenSettings, 'issuer' | 'audience' | 'clockSkew'>
+  ): Promise<ApiTokenClaims | null> {
+    return new ApiTokenVerifier().verifyWithKeys(token, keys, options)
+  }
+
+  /**
    * Verifies an `HS256` token against a shared secret, and answers its subject and scopes, or `null`.
    *
    * @remarks
-   * A shared secret lets whoever holds it mint tokens too. Prefer {@link ApiTokenVerifier.verifyWithKeys} wherever the
+   * A shared secret lets whoever holds it mint tokens too. Prefer {@link ApiTokenVerifier#verifyWithKeys} wherever the
    * authentication center publishes its keys.
    *
    * @param token The token as presented.
@@ -94,10 +184,10 @@ export class ApiTokenVerifier {
    *   subject, or for another issuer or audience.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.5.1
-   * @since 1.5.0
+   * @version 1.5.2
+   * @since 1.5.2
    */
-  public static async verify(
+  public async verify(
     token: string | null | undefined,
     secret: string | null | undefined,
     options: Pick<ApiTokenSettings, 'issuer' | 'audience' | 'clockSkew'>
@@ -122,7 +212,10 @@ export class ApiTokenVerifier {
       const key = await crypto.subtle.importKey(
         'raw',
         new TextEncoder().encode(secret),
-        { name: 'HMAC', hash: 'SHA-256' },
+        {
+          name: 'HMAC',
+          hash: 'SHA-256'
+        },
         false,
         ['verify']
       )
@@ -137,7 +230,7 @@ export class ApiTokenVerifier {
         return null
       }
 
-      return ApiTokenVerifier.accept(payload, options)
+      return this.accept(payload, options)
     } catch {
       return null
     }
@@ -157,10 +250,10 @@ export class ApiTokenVerifier {
    *   valid, without a subject, or for another issuer or audience.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.5.1
-   * @since 1.5.1
+   * @version 1.5.2
+   * @since 1.5.2
    */
-  public static async verifyWithKeys(
+  public async verifyWithKeys(
     token: string | null | undefined,
     keys: SigningKeySource,
     options: Pick<ApiTokenSettings, 'issuer' | 'audience' | 'clockSkew'>
@@ -195,8 +288,11 @@ export class ApiTokenVerifier {
       }
 
       const signed = await crypto.subtle.verify(
-        { name: 'ECDSA', hash: 'SHA-256' },
-        await ApiTokenVerifier.publicKey(published),
+        {
+          name: 'ECDSA',
+          hash: 'SHA-256'
+        },
+        await this.publicKey(published),
         ApiTokenVerifier.bytes(signature),
         new TextEncoder().encode(`${header}.${payload}`)
       )
@@ -205,7 +301,7 @@ export class ApiTokenVerifier {
         return null
       }
 
-      return ApiTokenVerifier.accept(payload, options)
+      return this.accept(payload, options)
     } catch {
       return null
     }
@@ -244,15 +340,15 @@ export class ApiTokenVerifier {
    * @param options The issuer and audience it must carry, and the clock skew tolerated, in seconds.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.5.1
+   * @version 1.5.2
    * @since 1.5.1
    */
-  private static accept(
+  private accept(
     payload: string,
     options: Pick<ApiTokenSettings, 'issuer' | 'audience' | 'clockSkew'>
   ): ApiTokenClaims | null {
     const claims = JSON.parse(ApiTokenVerifier.text(payload)) as Record<string, unknown>
-    const now = Math.floor(Date.now() / 1000)
+    const now = Math.floor(this.clock.now() / 1000)
     const skew = options.clockSkew ?? ApiTokenVerifier.CLOCK_SKEW
 
     if (
@@ -271,7 +367,10 @@ export class ApiTokenVerifier {
       ? claims.scopes.filter((scope): scope is string => typeof scope === 'string')
       : []
 
-    return { subject: claims.sub, scopes }
+    return {
+      subject: claims.sub,
+      scopes
+    }
   }
 
   /**
@@ -280,21 +379,33 @@ export class ApiTokenVerifier {
    * @param published The public key.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.5.1
+   * @version 1.5.2
    * @since 1.5.1
    */
-  private static publicKey(published: PublicSigningKey): Promise<Awaited<ReturnType<typeof crypto.subtle.importKey>>> {
+  private publicKey(published: PublicSigningKey): Promise<Awaited<ReturnType<typeof crypto.subtle.importKey>>> {
     const id = `${published.kid}:${published.x}:${published.y}`
-    let key = ApiTokenVerifier.imported.get(id)
+    let key = this.imported.get(id)
 
     if (!key) {
       const { kty, crv, x, y } = published
 
-      key = crypto.subtle.importKey('jwk', { kty, crv, x, y }, { name: 'ECDSA', namedCurve: 'P-256' }, false, [
-        'verify'
-      ])
-      key.catch(() => ApiTokenVerifier.imported.delete(id))
-      ApiTokenVerifier.imported.set(id, key)
+      key = crypto.subtle.importKey(
+        'jwk',
+        {
+          kty,
+          crv,
+          x,
+          y
+        },
+        {
+          name: 'ECDSA',
+          namedCurve: 'P-256'
+        },
+        false,
+        ['verify']
+      )
+      key.catch(() => this.imported.delete(id))
+      this.imported.set(id, key)
     }
 
     return key

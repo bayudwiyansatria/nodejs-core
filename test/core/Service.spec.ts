@@ -23,19 +23,34 @@ describe('Service', () => {
   const service = new ExampleService()
 
   it('marks an ok envelope successful', () => {
-    expect(service.succeed('created', { id: 1 })).toEqual({
+    const message = 'created'
+    const data = {
+      id: 1
+    }
+    const expected: APIResponse = {
       message: 'created',
       success: true,
-      data: { id: 1 }
-    })
+      data: {
+        id: 1
+      }
+    }
+
+    const response = service.succeed(message, data)
+
+    expect(response).toEqual(expected)
   })
 
   it('marks a fail envelope unsuccessful', () => {
-    expect(service.refuse('not found')).toEqual({
+    const message = 'not found'
+    const expected: APIResponse = {
       message: 'not found',
       success: false,
       data: null
-    })
+    }
+
+    const response = service.refuse(message)
+
+    expect(response).toEqual(expected)
   })
 
   /*
@@ -44,23 +59,45 @@ describe('Service', () => {
    * "absent" from "explicitly nothing".
    */
   it('always carries a data key, defaulting to null', () => {
-    const response = service.succeed('done')
+    const message = 'done'
+    const expectedKeys = ['data', 'message', 'success']
+
+    const response = service.succeed(message)
+    const keys = Object.keys(response).sort()
 
     expect(response.data).toBeNull()
-    expect(Object.keys(response).sort()).toEqual(['data', 'message', 'success'])
+    expect(keys).toEqual(expectedKeys)
   })
 
   it('carries a payload on failure too', () => {
-    expect(service.refuse('invalid', { field: 'title' })).toEqual({
+    const message = 'invalid'
+    const data = {
+      field: 'title'
+    }
+    const expected: APIResponse = {
       message: 'invalid',
       success: false,
-      data: { field: 'title' }
-    })
+      data: {
+        field: 'title'
+      }
+    }
+
+    const response = service.refuse(message, data)
+
+    expect(response).toEqual(expected)
   })
 
   it('preserves falsy payloads rather than replacing them with null', () => {
-    expect(service.succeed('counted', 0).data).toBe(0)
-    expect(service.succeed('listed', []).data).toEqual([])
-    expect(service.succeed('flagged', false).data).toBe(false)
+    const count = 0
+    const list: never[] = []
+    const flag = false
+
+    const counted = service.succeed('counted', count)
+    const listed = service.succeed('listed', list)
+    const flagged = service.succeed('flagged', flag)
+
+    expect(counted.data).toBe(0)
+    expect(listed.data).toEqual([])
+    expect(flagged.data).toBe(false)
   })
 })

@@ -31,7 +31,7 @@ import type { LoggingSettings } from '@/types/LoggingSettings'
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.4.0
+ * @version 1.5.2
  * @since 1.2.1
  */
 export class LogFields {
@@ -79,7 +79,7 @@ export class LogFields {
    * @returns The resolved allow-list.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.2.1
+   * @version 1.5.2
    * @since 1.2.1
    */
   public static fromEnv(env: { LOG_FIELDS?: string } | null | undefined): LogFields {
@@ -89,7 +89,7 @@ export class LogFields {
       return LogFields.parse(declared)
     }
 
-    const settings = ConfigurationRegistry.resolve<LoggingSettings>('logging')
+    const settings = ConfigurationRegistry.shared.resolve<LoggingSettings>('logging')
 
     return settings.fields ? LogFields.parse(settings.fields.join(',')) : new LogFields(null)
   }

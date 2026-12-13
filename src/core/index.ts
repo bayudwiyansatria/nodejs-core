@@ -11,7 +11,9 @@
  *   `fail()` builders it gets from doing so.
  * - {@link Logger} — structured, level-classified lines to the runtime's log
  *   stream, and {@link LogFields}, which decides how much of one is ingested.
- * - {@link configure} and {@link resolve} — the configuration engine.
+ * - {@link ConfigurationRegistry} — the configuration engine, read through
+ *   {@link ConfigurationRegistry.shared}. {@link configure} and {@link resolve} are
+ *   its deprecated aliases.
  * - {@link Retry} — a bounded retry that reads its budget from `delivery`.
  * - [`noop/`](./noop/index.ts) — implementations that satisfy a capability
  *   without providing it.
@@ -25,30 +27,38 @@
  * Adapters (bindings, services, middleware)
  *        │
  *        ▼
- * resolve()  ── reads the registry
+ * ConfigurationRegistry.shared.resolve()  ── reads the registry
  *        ▲
  *        │  seeded once at startup
- * ConfigurationRegistry.configure(defaults, overrides)   ── called by the application
+ * ConfigurationRegistry.shared.configure(defaults, overrides)   ── called by the application
  *        ├── SystemDefaults.value                  this package's half
  *        ├── an adapter's defaults                 the platform's half
  *        └── the application's own overrides
  * ```
  *
- * Everything downstream asks {@link resolve} for a module's settings and gets
+ * Everything downstream asks {@link ConfigurationRegistry#resolve} for a module's settings and gets
  * one settled object back. Whether a value was defaulted or overridden is not
  * visible to the caller, and does not need to be.
  *
  * The kernel owns `logging` and `security`; anything a platform resource settles
  * belongs to an adapter package. The application joins the two halves when it
- * calls {@link configure}, so supporting another platform edits nothing here.
+ * calls {@link ConfigurationRegistry#configure}, so supporting another platform edits nothing here.
  *
  * @example
  * ```ts
  * import { ConfigurationRegistry, SystemDefaults } from '@bayudwiyansatria/core'
  *
- * ConfigurationRegistry.configure({ ...SystemDefaults.value, ...platformDefaults }, overrides)
+ * const { configure, resolve } = ConfigurationRegistry.shared
  *
- * const { level, service } = ConfigurationRegistry.resolve<LoggingSettings>('logging')
+ * configure(
+ *   {
+ *     ...SystemDefaults.value,
+ *     ...platformDefaults
+ *   },
+ *   overrides
+ * )
+ *
+ * const { level, service } = resolve<LoggingSettings>('logging')
  * ```
  *
  * @author Bayu Dwiyan Satria

@@ -35,12 +35,19 @@
  * ## Quick start
  *
  * ```ts
- * import { configure, Logger, systemDefaults } from '@bayudwiyansatria/core'
+ * import { ConfigurationRegistry, Logger, SystemDefaults } from '@bayudwiyansatria/core'
  *
  * // Once, at startup, before anything resolves a setting.
- * configure(systemDefaults)
+ * ConfigurationRegistry.shared.configure(SystemDefaults.value)
  *
- * const log = Logger.fromEnv({ SERVICE_NAME: 'article-api' }, { component: 'ArticleService' })
+ * const log = Logger.fromEnv(
+ *   {
+ *     SERVICE_NAME: 'article-api'
+ *   },
+ *   {
+ *     component: 'ArticleService'
+ *   }
+ * )
  * log.info('service.started')
  * ```
  *

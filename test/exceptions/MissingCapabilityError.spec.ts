@@ -2,26 +2,47 @@ import { MissingCapabilityError } from '../../src/index'
 
 describe('MissingCapabilityError', () => {
   it('is an Error', () => {
-    expect(new MissingCapabilityError('cache')).toBeInstanceOf(Error)
+    const capability = 'cache'
+
+    const error = new MissingCapabilityError(capability)
+
+    expect(error).toBeInstanceOf(Error)
   })
 
   it('reports its own name', () => {
-    expect(new MissingCapabilityError('cache').name).toBe('MissingCapabilityError')
+    const capability = 'cache'
+    const expected = 'MissingCapabilityError'
+
+    const error = new MissingCapabilityError(capability)
+
+    expect(error.name).toBe(expected)
   })
 
   it('names the capability that could not be resolved', () => {
-    expect(new MissingCapabilityError('cache').capability).toBe('cache')
+    const capability = 'cache'
+    const expected = 'cache'
+
+    const error = new MissingCapabilityError(capability)
+
+    expect(error.capability).toBe(expected)
   })
 
   it('builds a message naming the capability when none is given', () => {
-    expect(new MissingCapabilityError('cache').message).toContain('cache')
+    const capability = 'cache'
+
+    const error = new MissingCapabilityError(capability)
+
+    expect(error.message).toContain(capability)
   })
 
   it('takes a caller-supplied message verbatim', () => {
-    const error = new MissingCapabilityError('cache', 'No cache is configured for this deployment.')
+    const capability = 'cache'
+    const message = 'No cache is configured for this deployment.'
 
-    expect(error.message).toBe('No cache is configured for this deployment.')
-    expect(error.capability).toBe('cache')
+    const error = new MissingCapabilityError(capability, message)
+
+    expect(error.message).toBe(message)
+    expect(error.capability).toBe(capability)
   })
 
   /*
@@ -38,11 +59,14 @@ describe('MissingCapabilityError', () => {
       }
     }
 
-    const error = new MissingResourceError('cache')
+    const resource = 'cache'
+    const expectedName = 'MissingResourceError'
+
+    const error = new MissingResourceError(resource)
 
     expect(error).toBeInstanceOf(MissingCapabilityError)
     expect(error).toBeInstanceOf(Error)
-    expect(error.name).toBe('MissingResourceError')
-    expect(error.capability).toBe('cache')
+    expect(error.name).toBe(expectedName)
+    expect(error.capability).toBe(resource)
   })
 })

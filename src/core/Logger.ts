@@ -52,7 +52,7 @@ import type { LogLevel } from '@/types/logging/LogLevel'
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.4.0
+ * @version 1.5.2
  * @since 1.0.0
  */
 export class Logger {
@@ -118,20 +118,31 @@ export class Logger {
   private readonly fields: LogFields
 
   /**
+   * The clock that stamps each line's `time`.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.5.2
+   */
+  private readonly clock: Time
+
+  /**
    * Constructs a Logger.
    *
    * @param threshold Minimum weight to emit.
    * @param context Fields repeated on every line.
    * @param fields Which context fields reach the line.
+   * @param clock The clock that stamps each line's `time`.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.2.1
+   * @version 1.5.2
    * @since 1.0.0
    */
-  private constructor(threshold: number, context: LogContext, fields: LogFields) {
+  private constructor(threshold: number, context: LogContext, fields: LogFields, clock: Time = new Time()) {
     this.threshold = threshold
     this.context = context
     this.fields = fields
+    this.clock = clock
   }
 
   /**
@@ -158,23 +169,33 @@ export class Logger {
    * @param env Anything carrying an optional `LOG_LEVEL`, `SERVICE_NAME` and
    *   `LOG_FIELDS`. Tolerates `null`.
    * @param context Fields to repeat on every line.
+   * @param clock The clock that stamps each line, also shared by child loggers. Defaults to the system clock.
    * @returns A logger honouring the configured (or `LOG_LEVEL`) threshold, and
    *   emitting the context fields the deployment declared.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.2.0
+   * @version 1.5.2
    * @since 1.0.0
    */
   public static fromEnv(
     env: { LOG_LEVEL?: string; SERVICE_NAME?: string; LOG_FIELDS?: string } | null | undefined,
-    context: LogContext = {}
+    context: LogContext = {},
+    clock: Time = new Time()
   ): Logger {
-    const settings = ConfigurationRegistry.resolve<LoggingSettings>('logging')
+    const settings = ConfigurationRegistry.shared.resolve<LoggingSettings>('logging')
     const level = Logger.parse(env && env.LOG_LEVEL) || settings.level
     const named = (env && env.SERVICE_NAME) || settings.service
     const service = Text.isBlank(named) ? Logger.UNNAMED : (named as string)
 
-    return new Logger(Logger.WEIGHT[level], { service, ...context }, LogFields.fromEnv(env))
+    return new Logger(
+      Logger.WEIGHT[level],
+      {
+        service,
+        ...context
+      },
+      LogFields.fromEnv(env),
+      clock
+    )
   }
 
   /**
@@ -184,11 +205,19 @@ export class Logger {
    * @returns The derived logger.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.0.0
+   * @version 1.5.2
    * @since 1.0.0
    */
   public child(context: LogContext): Logger {
-    return new Logger(this.threshold, { ...this.context, ...context }, this.fields)
+    return new Logger(
+      this.threshold,
+      {
+        ...this.context,
+        ...context
+      },
+      this.fields,
+      this.clock
+    )
   }
 
   /**
@@ -319,7 +348,7 @@ export class Logger {
    * @returns The line, ready to serialise.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.2.1
+   * @version 1.5.2
    * @since 1.2.1
    */
   private compose(
@@ -335,7 +364,7 @@ export class Logger {
     }
 
     if (this.fields.permits('time')) {
-      line.time = Time.nowIso()
+      line.time = this.clock.nowIso()
     }
 
     for (const [key, value] of Object.entries(this.context)) {
@@ -395,7 +424,13 @@ export class Logger {
     const out: Record<string, unknown> = {}
 
     for (const [key, value] of Object.entries(Redactor.redact(data))) {
-      out[key] = value instanceof Error ? { message: value.message, stack: value.stack } : value
+      out[key] =
+        value instanceof Error
+          ? {
+              message: value.message,
+              stack: value.stack
+            }
+          : value
     }
 
     return out

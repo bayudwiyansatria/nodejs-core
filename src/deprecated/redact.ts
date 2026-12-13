@@ -1,9 +1,6 @@
 /**
  * Security
  */
-/**
- * Security
- */
 import { Redactor } from '@/security/Redactor'
 
 /**

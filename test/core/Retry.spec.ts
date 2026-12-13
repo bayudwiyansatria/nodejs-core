@@ -8,69 +8,157 @@ import type { Logger } from '../../src/index'
  * @param status The response status it carries.
  * @returns An `Error` with a numeric `status`, which is all the default judgement reads.
  */
-const httpFailure = (status: number): Error => Object.assign(new Error(`status ${status}`), { status })
+const httpFailure = (status: number): Error =>
+  Object.assign(new Error(`status ${status}`), {
+    status
+  })
 
-describe('Retry.run', () => {
+describe('Retry#run', () => {
   beforeEach(() => {
-    ConfigurationRegistry.configure({ ...SystemDefaults.value })
+    ConfigurationRegistry.shared.configure({
+      ...SystemDefaults.value
+    })
   })
 
   it('returns the first success without retrying', async () => {
-    const operation = jest.fn().mockResolvedValue('done')
+    const outcome = 'done'
+    const operation = jest.fn().mockResolvedValue(outcome)
+    const options = {
+      backoffMs: 0
+    }
 
-    await expect(Retry.run(operation, { backoffMs: 0 })).resolves.toBe('done')
+    const result = await new Retry().run(operation, options)
+
+    expect(result).toBe(outcome)
     expect(operation).toHaveBeenCalledTimes(1)
   })
 
   it('retries a transient failure and returns the eventual success', async () => {
-    const operation = jest.fn().mockRejectedValueOnce(httpFailure(503)).mockResolvedValue('done')
+    const outcome = 'done'
+    const operation = jest.fn().mockRejectedValueOnce(httpFailure(503)).mockResolvedValue(outcome)
+    const options = {
+      backoffMs: 0
+    }
 
-    await expect(Retry.run(operation, { backoffMs: 0 })).resolves.toBe('done')
+    const result = await new Retry().run(operation, options)
+
+    expect(result).toBe(outcome)
     expect(operation).toHaveBeenCalledTimes(2)
   })
 
   it('stops at the requested attempt count and rethrows the last failure unchanged', async () => {
     const failure = httpFailure(503)
     const operation = jest.fn().mockRejectedValue(failure)
+    const options = {
+      attempts: 3,
+      backoffMs: 0
+    }
 
-    await expect(Retry.run(operation, { attempts: 3, backoffMs: 0 })).rejects.toBe(failure)
+    const run = new Retry().run(operation, options)
+
+    await expect(run).rejects.toBe(failure)
     expect(operation).toHaveBeenCalledTimes(3)
   })
 
   it('defaults the attempt count to delivery.retries plus the first attempt', async () => {
-    ConfigurationRegistry.configure({ ...SystemDefaults.value }, { delivery: { retries: 1, retryBackoffMs: 0 } })
+    const defaults = {
+      ...SystemDefaults.value
+    }
+    const overrides = {
+      delivery: {
+        retries: 1,
+        retryBackoffMs: 0
+      }
+    }
     const operation = jest.fn().mockRejectedValue(httpFailure(503))
 
-    await expect(Retry.run(operation)).rejects.toThrow('status 503')
+    ConfigurationRegistry.shared.configure(defaults, overrides)
+
+    const run = new Retry().run(operation)
+
+    await expect(run).rejects.toThrow('status 503')
     expect(operation).toHaveBeenCalledTimes(2)
   })
 
   it('fails immediately on a non-retryable failure, without spending the budget', async () => {
     const operation = jest.fn().mockRejectedValue(httpFailure(404))
+    const options = {
+      attempts: 3,
+      backoffMs: 0
+    }
 
-    await expect(Retry.run(operation, { attempts: 3, backoffMs: 0 })).rejects.toThrow('status 404')
+    const run = new Retry().run(operation, options)
+
+    await expect(run).rejects.toThrow('status 404')
     expect(operation).toHaveBeenCalledTimes(1)
   })
 
   it('honours the caller judgement over the default', async () => {
     const operation = jest.fn().mockRejectedValue(httpFailure(503))
+    const options = {
+      attempts: 3,
+      backoffMs: 0,
+      isRetryable: () => false
+    }
 
-    await expect(Retry.run(operation, { attempts: 3, backoffMs: 0, isRetryable: () => false })).rejects.toThrow()
+    const run = new Retry().run(operation, options)
+
+    await expect(run).rejects.toThrow()
     expect(operation).toHaveBeenCalledTimes(1)
   })
 
-  it.each([0, -2, Number.NaN])('runs once when asked for %p attempts', async attempts => {
-    const operation = jest.fn().mockResolvedValue('done')
+  const unusableAttempts = [0, -2, Number.NaN]
 
-    await expect(Retry.run(operation, { attempts, backoffMs: 0 })).resolves.toBe('done')
+  it.each(unusableAttempts)('runs once when asked for %p attempts', async attempts => {
+    const outcome = 'done'
+    const operation = jest.fn().mockResolvedValue(outcome)
+    const options = {
+      attempts,
+      backoffMs: 0
+    }
+
+    const result = await new Retry().run(operation, options)
+
+    expect(result).toBe(outcome)
     expect(operation).toHaveBeenCalledTimes(1)
   })
 
-  it('does not need ConfigurationRegistry.configure() when both defaults are overridden', async () => {
-    ConfigurationRegistry.configure({})
-    const operation = jest.fn().mockResolvedValue('done')
+  it('does not need configure() when both defaults are overridden', async () => {
+    const nothing = {}
+    const outcome = 'done'
+    const operation = jest.fn().mockResolvedValue(outcome)
+    const options = {
+      attempts: 2,
+      backoffMs: 0
+    }
 
-    await expect(Retry.run(operation, { attempts: 2, backoffMs: 0 })).resolves.toBe('done')
+    ConfigurationRegistry.shared.configure(nothing)
+
+    const result = await new Retry().run(operation, options)
+
+    expect(result).toBe(outcome)
+  })
+
+  it('reads delivery from its own registry and waits through the sleep it was given', async () => {
+    const registry = new ConfigurationRegistry()
+    const sleep = jest.fn().mockResolvedValue(undefined)
+    const outcome = 'done'
+    const operation = jest.fn().mockRejectedValueOnce(httpFailure(503)).mockResolvedValue(outcome)
+    const defaults = {
+      delivery: {
+        retries: 1,
+        retryBackoffMs: 40
+      }
+    }
+    const expectedBackoffMs = 40
+
+    registry.configure(defaults)
+
+    const result = await new Retry(registry, sleep).run(operation)
+
+    expect(result).toBe(outcome)
+    expect(operation).toHaveBeenCalledTimes(2)
+    expect(sleep).toHaveBeenCalledWith(expectedBackoffMs)
   })
 
   it('doubles the backoff and logs each re-attempt under the named event', async () => {
@@ -78,21 +166,32 @@ describe('Retry.run', () => {
 
     try {
       const warn = jest.fn()
-      const logger = { warn } as unknown as Logger
+      const logger = {
+        warn
+      } as unknown as Logger
       const operation = jest.fn().mockRejectedValue(httpFailure(503))
+      const options = {
+        attempts: 3,
+        backoffMs: 100,
+        logger,
+        event: 'rates.retry'
+      }
+      const expectedReattempts = [
+        ['rates.retry', 1, 100],
+        ['rates.retry', 2, 200]
+      ]
 
-      const outcome = Retry.run(operation, { attempts: 3, backoffMs: 100, logger, event: 'rates.retry' })
-      const settled = expect(outcome).rejects.toThrow('status 503')
+      const run = new Retry().run(operation, options)
+      const settled = expect(run).rejects.toThrow('status 503')
 
       await jest.advanceTimersByTimeAsync(100)
       await jest.advanceTimersByTimeAsync(200)
       await settled
 
+      const reattempts = warn.mock.calls.map(([event, data]) => [event, data.attempt, data.delayMs])
+
       expect(operation).toHaveBeenCalledTimes(3)
-      expect(warn.mock.calls.map(([event, data]) => [event, data.attempt, data.delayMs])).toEqual([
-        ['rates.retry', 1, 100],
-        ['rates.retry', 2, 200]
-      ])
+      expect(reattempts).toEqual(expectedReattempts)
     } finally {
       jest.useRealTimers()
     }
@@ -100,31 +199,61 @@ describe('Retry.run', () => {
 })
 
 describe('Retry.isRetryable', () => {
-  it.each([429, 500, 502, 503, 504])('retries transient HTTP status %i', status => {
-    expect(Retry.isRetryable(httpFailure(status))).toBe(true)
+  const transientStatuses = [429, 500, 502, 503, 504]
+
+  it.each(transientStatuses)('retries transient HTTP status %i', status => {
+    const failure = httpFailure(status)
+
+    const retryable = Retry.isRetryable(failure)
+
+    expect(retryable).toBe(true)
   })
 
-  it.each([400, 401, 403, 404, 422])('does not retry non-transient HTTP status %i', status => {
-    expect(Retry.isRetryable(httpFailure(status))).toBe(false)
+  const permanentStatuses = [400, 401, 403, 404, 422]
+
+  it.each(permanentStatuses)('does not retry non-transient HTTP status %i', status => {
+    const failure = httpFailure(status)
+
+    const retryable = Retry.isRetryable(failure)
+
+    expect(retryable).toBe(false)
   })
 
-  it.each(['AbortError', 'TimeoutError'])('does not retry %s', name => {
+  const cancellations = ['AbortError', 'TimeoutError']
+
+  it.each(cancellations)('does not retry %s', name => {
     const aborted = new Error('The operation was aborted')
 
     aborted.name = name
 
-    expect(Retry.isRetryable(aborted)).toBe(false)
+    const retryable = Retry.isRetryable(aborted)
+
+    expect(retryable).toBe(false)
   })
 
   it('retries a network failure without an HTTP status', () => {
-    expect(Retry.isRetryable(new TypeError('fetch failed'))).toBe(true)
+    const failure = new TypeError('fetch failed')
+
+    const retryable = Retry.isRetryable(failure)
+
+    expect(retryable).toBe(true)
   })
 
   it('retries a thrown value that is not an Error', () => {
-    expect(Retry.isRetryable('socket hang up')).toBe(true)
+    const thrown = 'socket hang up'
+
+    const retryable = Retry.isRetryable(thrown)
+
+    expect(retryable).toBe(true)
   })
 
   it('ignores a status that is not a number', () => {
-    expect(Retry.isRetryable(Object.assign(new Error('odd'), { status: '404' }))).toBe(true)
+    const failure = Object.assign(new Error('odd'), {
+      status: '404'
+    })
+
+    const retryable = Retry.isRetryable(failure)
+
+    expect(retryable).toBe(true)
   })
 })

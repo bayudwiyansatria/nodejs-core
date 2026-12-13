@@ -2,31 +2,66 @@ import { SafeComparison } from '../../src/index'
 
 describe('timingSafeEqual', () => {
   it('accepts identical strings', () => {
-    expect(SafeComparison.equals('s3cr3t', 's3cr3t')).toBe(true)
+    const secret = 's3cr3t'
+    const candidate = 's3cr3t'
+
+    const equal = SafeComparison.equals(secret, candidate)
+
+    expect(equal).toBe(true)
   })
 
   it('rejects strings differing only in the last character', () => {
-    expect(SafeComparison.equals('s3cr3t', 's3cr3u')).toBe(false)
+    const secret = 's3cr3t'
+    const candidate = 's3cr3u'
+
+    const equal = SafeComparison.equals(secret, candidate)
+
+    expect(equal).toBe(false)
   })
 
   it('rejects strings differing only in the first character', () => {
-    expect(SafeComparison.equals('s3cr3t', 'S3cr3t')).toBe(false)
+    const secret = 's3cr3t'
+    const candidate = 'S3cr3t'
+
+    const equal = SafeComparison.equals(secret, candidate)
+
+    expect(equal).toBe(false)
   })
 
   it('rejects a prefix of the expected value', () => {
-    expect(SafeComparison.equals('s3cr3t', 's3cr3')).toBe(false)
+    const secret = 's3cr3t'
+    const candidate = 's3cr3'
+
+    const equal = SafeComparison.equals(secret, candidate)
+
+    expect(equal).toBe(false)
   })
 
   it('rejects a value the expected one is a prefix of', () => {
-    expect(SafeComparison.equals('s3cr3', 's3cr3t')).toBe(false)
+    const secret = 's3cr3'
+    const candidate = 's3cr3t'
+
+    const equal = SafeComparison.equals(secret, candidate)
+
+    expect(equal).toBe(false)
   })
 
   it('accepts two empty strings', () => {
-    expect(SafeComparison.equals('', '')).toBe(true)
+    const secret = ''
+    const candidate = ''
+
+    const equal = SafeComparison.equals(secret, candidate)
+
+    expect(equal).toBe(true)
   })
 
   it('rejects an empty candidate against a real secret', () => {
-    expect(SafeComparison.equals('', 's3cr3t')).toBe(false)
+    const candidate = ''
+    const secret = 's3cr3t'
+
+    const equal = SafeComparison.equals(candidate, secret)
+
+    expect(equal).toBe(false)
   })
 
   /*
@@ -35,12 +70,23 @@ describe('timingSafeEqual', () => {
    * but different byte length are the case a naive index-wise loop gets wrong.
    */
   it('compares multi-byte characters by their encoded bytes', () => {
-    expect(SafeComparison.equals('café', 'café')).toBe(true)
-    expect(SafeComparison.equals('café', 'cafe')).toBe(false)
+    const accented = 'café'
+    const plain = 'cafe'
+
+    const same = SafeComparison.equals(accented, accented)
+    const different = SafeComparison.equals(accented, plain)
+
+    expect(same).toBe(true)
+    expect(different).toBe(false)
   })
 
   it('rejects equal-length strings whose byte lengths differ', () => {
-    expect('é'.length).toBe('e'.length)
-    expect(SafeComparison.equals('é', 'e')).toBe(false)
+    const accented = 'é'
+    const plain = 'e'
+
+    const equal = SafeComparison.equals(accented, plain)
+
+    expect(accented.length).toBe(plain.length)
+    expect(equal).toBe(false)
   })
 })

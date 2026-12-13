@@ -8,15 +8,15 @@
  * build. WebCrypto itself is in the minimum API every target runtime provides,
  * so the value is always there; only the global type name is missing.
  *
- * Never reaches the public surface — `sign` returns a string, `verify` a boolean
- * — so it does not leak into the generated declarations.
+ * Never reaches the public surface — `sign` returns a string, `verify` a boolean,
+ * and the key cache is private — so it does not leak into the generated declarations.
  */
 type SigningKey = Awaited<ReturnType<typeof crypto.subtle.importKey>>
 
 /**
  * @class
  *
- * Stateless signed tokens over HMAC-SHA-256.
+ * Signed tokens over HMAC-SHA-256, with no stored record.
  *
  * @remarks
  * For the case where a value has to travel through somewhere you do not control
@@ -35,19 +35,25 @@ type SigningKey = Awaited<ReturnType<typeof crypto.subtle.importKey>>
  * logs, proxies, and referrer headers. A signature over that id is what makes
  * presenting it evidence of anything.
  *
+ * An instance, because it keeps state: the imported keys. Every instance shares the isolate's cache, so a key is
+ * imported once however many instances sign with it. Until 1.5.2 `sign` and `verify` were static methods, which
+ * remain as deprecated aliases until 2.0.0.
+ *
  * @example
  * ```ts
+ * const signature = new Signature()
+ *
  * // Issue a token a client presents to rejoin a session it already owns.
- * const token = await Signature.sign(env.API_AUTH_TOKEN_VALUE, 'session/resume/v1', sessionId)
+ * const token = await signature.sign(env.API_AUTH_TOKEN_VALUE, 'session/resume/v1', sessionId)
  *
  * // On the way back in.
- * if (!(await Signature.verify(env.API_AUTH_TOKEN_VALUE, 'session/resume/v1', sessionId, token))) {
+ * if (!(await signature.verify(env.API_AUTH_TOKEN_VALUE, 'session/resume/v1', sessionId, token))) {
  *   // Start fresh rather than reject: a stale token should not be an error page.
  * }
  * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.4.0
+ * @version 1.5.2
  * @since 1.0.0
  */
 export class Signature {
@@ -61,11 +67,22 @@ export class Signature {
    * stale key — the map is bounded by how many distinct secrets a process signs
    * with, which is a small number by construction.
    *
+   * Static because the isolate owns it, not an instance: every `Signature` reads it through {@link Signature#keys}.
+   *
    * @author Bayu Dwiyan Satria
    * @version 1.4.0
    * @since 1.4.0
    */
   private static readonly keys = new Map<string, Promise<SigningKey>>()
+
+  /**
+   * The imported keys this instance signs and verifies with: the isolate's cache.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.5.2
+   */
+  private readonly keys: Map<string, Promise<SigningKey>> = Signature.keys
 
   /**
    * Imports a signing key, reusing the cached one when the secret is unchanged.
@@ -74,11 +91,11 @@ export class Signature {
    * @returns A key usable for HMAC-SHA-256 sign and verify.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.4.0
+   * @version 1.5.2
    * @since 1.4.0
    */
-  private static readonly signingKey = (secret: string): Promise<SigningKey> => {
-    const cached = Signature.keys.get(secret)
+  private readonly signingKey = (secret: string): Promise<SigningKey> => {
+    const cached = this.keys.get(secret)
 
     if (cached) {
       return cached
@@ -87,14 +104,54 @@ export class Signature {
     const key = crypto.subtle.importKey(
       'raw',
       new TextEncoder().encode(secret),
-      { name: 'HMAC', hash: 'SHA-256' },
+      {
+        name: 'HMAC',
+        hash: 'SHA-256'
+      },
       false,
       ['sign', 'verify']
     )
 
-    Signature.keys.set(secret, key)
+    this.keys.set(secret, key)
 
     return key
+  }
+
+  /**
+   * Signs a value under a scope with the isolate's key cache.
+   *
+   * @deprecated Use `new Signature().sign(...)`. Removed in 2.0.0.
+   *
+   * @param secret The shared secret.
+   * @param scope What this token is for, e.g. `session/resume/v1`.
+   * @param value The value being signed.
+   * @returns The signature, hex-encoded, or an empty string when `secret` is unset.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.0.0
+   */
+  public static async sign(secret: string, scope: string, value: string): Promise<string> {
+    return new Signature().sign(secret, scope, value)
+  }
+
+  /**
+   * Checks a token against a value and scope with the isolate's key cache.
+   *
+   * @deprecated Use `new Signature().verify(...)`. Removed in 2.0.0.
+   *
+   * @param secret The shared secret the token was signed with.
+   * @param scope The scope the token was issued under. Must match exactly.
+   * @param value The value being claimed.
+   * @param token The token presented.
+   * @returns `true` only when the token was issued for that value under that scope with that secret.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.0.0
+   */
+  public static async verify(secret: string, scope: string, value: string, token: string): Promise<boolean> {
+    return new Signature().verify(secret, scope, value, token)
   }
 
   /**
@@ -117,15 +174,15 @@ export class Signature {
    *   token.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.0.0
-   * @since 1.0.0
+   * @version 1.5.2
+   * @since 1.5.2
    */
-  public static async sign(secret: string, scope: string, value: string): Promise<string> {
+  public async sign(secret: string, scope: string, value: string): Promise<string> {
     if (!secret) {
       return ''
     }
 
-    const key = await Signature.signingKey(secret)
+    const key = await this.signingKey(secret)
     const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${scope}:${value}`))
 
     return [...new Uint8Array(signature)].map(byte => byte.toString(16).padStart(2, '0')).join('')
@@ -148,10 +205,10 @@ export class Signature {
    *   scope with that secret.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.0.0
-   * @since 1.0.0
+   * @version 1.5.2
+   * @since 1.5.2
    */
-  public static async verify(secret: string, scope: string, value: string, token: string): Promise<boolean> {
+  public async verify(secret: string, scope: string, value: string, token: string): Promise<boolean> {
     if (!secret || !/^[0-9a-f]{64}$/.test(token)) {
       return false
     }
@@ -162,7 +219,7 @@ export class Signature {
       signature[i] = parseInt(token.slice(i * 2, i * 2 + 2), 16)
     }
 
-    const key = await Signature.signingKey(secret)
+    const key = await this.signingKey(secret)
 
     return await crypto.subtle.verify('HMAC', key, signature, new TextEncoder().encode(`${scope}:${value}`))
   }

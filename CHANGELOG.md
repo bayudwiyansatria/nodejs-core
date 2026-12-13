@@ -10,6 +10,48 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and releases
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-14
+
+See the [release notes](docs/release-notes/1.5.2.md) and the [release review](docs/changes-log/2026-12-14.md).
+
+Instance forms where a class keeps state or depends on something a test controls, with the replaced statics kept as
+deprecated aliases, and objects and arguments written one per line. Existing static calls remain available and no export
+was removed. See the [2026-12-13 changes log](docs/changes-log/2026-12-13.md).
+
+### Added
+
+- **Instance forms**: `ConfigurationRegistry.shared` and `new ConfigurationRegistry(defaults, overrides)`, whose
+  `configure` and `resolve` are arrow-function fields; `new Retry(registry, sleep).run(...)`; `new Time().now()`,
+  `nowIso()` and `since()`; `new Signature().sign(...)` and `verify(...)`; and `new ApiTokenVerifier(clock).verify(...)`
+  and `verifyWithKeys(...)`. `Signature` and `ApiTokenVerifier` instances share the isolate's key cache
+
+### Deprecated
+
+- The static `ConfigurationRegistry.configure`, `resolve`, `defaults` and `overrides`, `Retry.run`, `Time.now`, `nowIso`
+  and `since`, `Signature.sign` and `verify`, and `ApiTokenVerifier.verify` and `verifyWithKeys`, in favour of the
+  instance forms above. Each delegates to an instance and is removed in 2.0.0. `ConfigurationRegistry.defaults` and
+  `overrides` are now accessors over the shared registry, still readable and writable
+
+### Changed
+
+- Statics whose answer depends only on their arguments stay static, with no alias: `Json`, `List`, `Text`,
+  `SafeComparison`, `Redactor`, `Retry.isRetryable`, `ApiTokenVerifier.routeFor` and the private parsers of `Logger` and
+  `LogFields`. `Logger`, `LogFields` and `Retry` read `ConfigurationRegistry.shared`, and `Logger` stamps its lines
+  through a `Time`
+- Object literals with properties are written one property per line, and a call whose argument other than the last spans
+  lines gives every argument its own line, across `src/` and `test/`. The change is layout only, checked token by token
+
+### Fixed
+
+- `Time.nowIso()` reads the instance clock through `now()`, and `Logger.fromEnv(env, context, clock)` accepts an
+  optional clock that child loggers retain, so tests can control timestamps without replacing the global clock
+
+### Development
+
+- Prettier `^3.10.2`, with `objectWrap: preserve` so a format run keeps expanded objects expanded
+- Specs read as arrange, act, assert: named inputs and expectations, one named call under test, and no call inside
+  `expect`, with the same tests, rows and assertions as before
+
 ### Documentation
 
 - Standardized service-name examples across source comments, tests, and documentation.

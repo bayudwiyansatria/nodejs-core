@@ -41,7 +41,7 @@ Rollup creates three JavaScript bundles with source maps and one declaration bun
 
 ## Developer Workflows
 
-Use Node.js 22, matching CI.
+Use Node.js 24, matching CI.
 
 ```bash
 npm ci
@@ -68,6 +68,17 @@ ESLint and Prettier configuration live in `eslint.config.ts` and `.prettierrc.js
 - Two-space indentation
 - 120-character print width
 - Keep build configuration lists expanded, with one entry per line, even when they fit on one line
+- Write an object literal that has properties with one property per line, a single property included; only `{}` stays
+  inline. When a call's argument other than the last spans lines, give every argument its own line, and name a
+  multi-line function before passing it ahead of a short last argument. `objectWrap: preserve` keeps this through a
+  format run
+- A class that keeps state or depends on something a test must control (the registry, the clock, a wait, a key cache) is
+  an instance: dependencies and settings are constructor parameters with defaults, in private readonly fields, and a
+  method a caller destructures is an arrow-function field. A member whose answer depends only on its arguments stays
+  static, with no instance twin. Constants are `static readonly`; named factories such as `Logger.fromEnv` and the
+  shared registry `ConfigurationRegistry.shared` are static
+- Never remove or narrow an export. A static replaced by an instance form stays as a `@deprecated` alias that delegates
+  to it until 2.0.0, reading ``Use `new X().method(...)`. Removed in 2.0.0.``; `src/deprecated/` keeps the 1.4.0 aliases
 - `CODEOWNERS` is a pattern file, not Markdown. Preserve ownership patterns such as `*`; never format them as list
   markers.
 - Blank lines between declarations, validation, work, error handling, and returns

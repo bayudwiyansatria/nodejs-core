@@ -17,7 +17,7 @@ For usage questions, follow [SUPPORT.md](SUPPORT.md). Report vulnerabilities pri
 
 ## Prerequisites
 
-- Node.js 22
+- Node.js 24
 - npm
 - Git
 

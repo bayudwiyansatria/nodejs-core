@@ -12,35 +12,170 @@ import type { Overrides } from '@/types/Overrides'
  * The configuration surface: what an application registers at startup, and how a module reads its settings.
  *
  * @remarks
- * An application calls {@link ConfigurationRegistry.configure} once, before anything resolves a setting; every
- * accessor then reads its module through {@link ConfigurationRegistry.resolve}. Until 1.4.0 these were the functions
- * `configure` and `resolve`, which remain as deprecated aliases until 2.0.0.
+ * An application calls {@link ConfigurationRegistry#configure} on {@link ConfigurationRegistry.shared} once, before
+ * anything resolves a setting; every accessor then reads its module through {@link ConfigurationRegistry#resolve}.
+ * Until 1.4.0 these were the functions `configure` and `resolve`, and until 1.5.2 the static methods of the same
+ * names; both remain as deprecated aliases until 2.0.0.
  *
- * The registered surface is static state, so there is one per loaded copy of this package. A bundler that inlines a
- * second copy therefore breaks configuration; see the diagnostic in {@link ConfigurationRegistry.resolve}.
+ * The registry keeps state, so it is an instance. {@link ConfigurationRegistry.shared} is the one every class in this
+ * package reads, so there is one registered surface per loaded copy of this package. A bundler that inlines a second
+ * copy therefore breaks configuration; see the diagnostic in {@link ConfigurationRegistry#resolve}. A test may build
+ * its own registry and hand it to a class that takes one, such as {@link Retry}.
+ *
+ * @example
+ * ```ts
+ * const { configure, resolve } = ConfigurationRegistry.shared
+ *
+ * configure(SystemDefaults.value, overrides)
+ * resolve<LoggingSettings>('logging')
+ * ```
  *
  * @author Bayu Dwiyan Satria
- * @version 1.4.0
+ * @version 1.5.2
  * @since 1.0.0
  */
 export class ConfigurationRegistry {
   /**
+   * The registry this package's own classes read, and the one an application configures.
+   *
+   * @remarks
+   * Static because the package's design needs exactly one registered surface: the application writes it at startup
+   * and every `Logger`, `LogFields` and `Retry` reads it afterwards without being handed it.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.5.2
+   */
+  public static readonly shared = new ConfigurationRegistry()
+
+  /**
    * The settings each module starts from, as the application registered them.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.4.0
-   * @since 1.0.0
+   * @version 1.5.2
+   * @since 1.5.2
    */
-  public static defaults: Record<string, unknown> = {}
+  private defaults: Record<string, unknown>
 
   /**
    * The application's overrides, by module.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.4.0
+   * @version 1.5.2
+   * @since 1.5.2
+   */
+  private overrides: Record<string, unknown>
+
+  /**
+   * Constructs a ConfigurationRegistry.
+   *
+   * @param defaults Every module's settings before any override applies. Empty until {@link configure} runs.
+   * @param overrides Partial per-module overrides. Empty until {@link configure} runs.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.5.2
+   */
+  public constructor(defaults: Record<string, unknown> = {}, overrides: Record<string, unknown> = {}) {
+    this.defaults = defaults
+    this.overrides = overrides
+  }
+
+  /**
+   * The settings each module starts from, as the application registered them on the shared registry.
+   *
+   * @deprecated Use `ConfigurationRegistry.shared.configure(...)` to register and
+   *   `ConfigurationRegistry.shared.resolve(...)` to read. Removed in 2.0.0.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
    * @since 1.0.0
    */
-  public static overrides: Record<string, unknown> = {}
+  public static get defaults(): Record<string, unknown> {
+    return ConfigurationRegistry.shared.defaults
+  }
+
+  /**
+   * Replaces the shared registry's defaults.
+   *
+   * @deprecated Use `ConfigurationRegistry.shared.configure(...)`. Removed in 2.0.0.
+   *
+   * @param value The settings each module starts from.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.0.0
+   */
+  public static set defaults(value: Record<string, unknown>) {
+    ConfigurationRegistry.shared.defaults = value
+  }
+
+  /**
+   * The application's overrides on the shared registry, by module.
+   *
+   * @deprecated Use `ConfigurationRegistry.shared.configure(...)` to register and
+   *   `ConfigurationRegistry.shared.resolve(...)` to read. Removed in 2.0.0.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.0.0
+   */
+  public static get overrides(): Record<string, unknown> {
+    return ConfigurationRegistry.shared.overrides
+  }
+
+  /**
+   * Replaces the shared registry's overrides.
+   *
+   * @deprecated Use `ConfigurationRegistry.shared.configure(...)`. Removed in 2.0.0.
+   *
+   * @param value The application's overrides, by module.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.0.0
+   */
+  public static set overrides(value: Record<string, unknown>) {
+    ConfigurationRegistry.shared.overrides = value
+  }
+
+  /**
+   * Registers the configuration surface on the shared registry.
+   *
+   * @deprecated Use `ConfigurationRegistry.shared.configure(...)`. Removed in 2.0.0.
+   *
+   * @typeParam C The assembled configuration surface.
+   *
+   * @param defaults Every module's settings before any override applies.
+   * @param overrides Partial per-module overrides. Omit for defaults alone.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.4.0
+   */
+  public static configure<C extends object>(defaults: C, overrides: Overrides<C> = {}): void {
+    ConfigurationRegistry.shared.configure(defaults, overrides)
+  }
+
+  /**
+   * Resolves a module's configuration from the shared registry.
+   *
+   * @deprecated Use `ConfigurationRegistry.shared.resolve(...)`. Removed in 2.0.0.
+   *
+   * @typeParam S The settings shape the caller expects back.
+   *
+   * @param module Name of the module to resolve.
+   * @returns The module's settings, with any override applied over the default.
+   *
+   * @throws {@link ConfigurationError} When the module is registered in neither the defaults nor the overrides.
+   *
+   * @author Bayu Dwiyan Satria
+   * @version 1.5.2
+   * @since 1.4.0
+   */
+  public static resolve<S = unknown>(module: string): S {
+    return ConfigurationRegistry.shared.resolve<S>(module)
+  }
 
   /**
    * Registers the configuration surface this process runs on.
@@ -59,13 +194,21 @@ export class ConfigurationRegistry {
    * A second call replaces the surface rather than merging into it. That keeps a
    * single call unambiguous, and gives a test a clean way to install a fixture.
    *
+   * An arrow-function field, so `const { configure } = ConfigurationRegistry.shared` keeps its registry.
+   *
    * @example
    * ```ts
-   * import { configure, systemDefaults } from '@bayudwiyansatria/core'
+   * import { ConfigurationRegistry, SystemDefaults } from '@bayudwiyansatria/core'
    * import { platformDefaults } from '<the-adapter-package>'
    * import { overrides } from 'config'
    *
-   * configure({ ...systemDefaults, ...platformDefaults }, overrides)
+   * ConfigurationRegistry.shared.configure(
+   *   {
+   *     ...SystemDefaults.value,
+   *     ...platformDefaults
+   *   },
+   *   overrides
+   * )
    * ```
    *
    * @typeParam C The assembled configuration surface.
@@ -74,12 +217,12 @@ export class ConfigurationRegistry {
    * @param overrides Partial per-module overrides. Omit for defaults alone.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.4.0
-   * @since 1.4.0
+   * @version 1.5.2
+   * @since 1.5.2
    */
-  public static configure<C extends object>(defaults: C, overrides: Overrides<C> = {}): void {
-    ConfigurationRegistry.defaults = defaults as Record<string, unknown>
-    ConfigurationRegistry.overrides = overrides as Record<string, unknown>
+  public readonly configure = <C extends object>(defaults: C, overrides: Overrides<C> = {}): void => {
+    this.defaults = defaults as Record<string, unknown>
+    this.overrides = overrides as Record<string, unknown>
   }
 
   /**
@@ -102,9 +245,11 @@ export class ConfigurationRegistry {
    * surface. The caller declares the shape it expects; the application is
    * responsible for having registered something that matches.
    *
+   * An arrow-function field, so `const { resolve } = ConfigurationRegistry.shared` keeps its registry.
+   *
    * @example
    * ```ts
-   * const settings = resolve<CacheSettings>('cache')
+   * const settings = ConfigurationRegistry.shared.resolve<CacheSettings>('cache')
    * // { ttl: 300 }
    * ```
    *
@@ -118,12 +263,12 @@ export class ConfigurationRegistry {
    * run yet, or because a second copy of this package is loaded.
    *
    * @author Bayu Dwiyan Satria
-   * @version 1.4.0
-   * @since 1.4.0
+   * @version 1.5.2
+   * @since 1.5.2
    */
-  public static resolve<S = unknown>(module: string): S {
-    const base = ConfigurationRegistry.defaults[module] as Record<string, unknown> | undefined
-    const override = ConfigurationRegistry.overrides[module] as Record<string, unknown> | undefined
+  public readonly resolve = <S = unknown>(module: string): S => {
+    const base = this.defaults[module] as Record<string, unknown> | undefined
+    const override = this.overrides[module] as Record<string, unknown> | undefined
 
     /*
      * Throw rather than return undefined. Otherwise the fault surfaces at
@@ -138,7 +283,9 @@ export class ConfigurationRegistry {
       return base as S
     }
 
-    const resolved: Record<string, unknown> = { ...base }
+    const resolved: Record<string, unknown> = {
+      ...base
+    }
 
     for (const [key, value] of Object.entries(override)) {
       if (value !== undefined) {

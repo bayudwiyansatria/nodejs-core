@@ -1,4 +1,6 @@
-import { ConfigurationRegistry, Logger, SystemDefaults } from '../../src/index'
+import { ConfigurationRegistry, Logger, SystemDefaults, Time } from '../../src/index'
+
+import type { Overrides, SystemConfiguration } from '../../src/index'
 
 describe('Logger', () => {
   /**
@@ -7,7 +9,7 @@ describe('Logger', () => {
   const captured: Record<string, string[]> = {}
 
   beforeEach(() => {
-    ConfigurationRegistry.configure(SystemDefaults.value)
+    ConfigurationRegistry.shared.configure(SystemDefaults.value)
 
     for (const method of ['debug', 'info', 'warn', 'error'] as const) {
       captured[method] = []
@@ -27,16 +29,26 @@ describe('Logger', () => {
   const lineFrom = (method: 'debug' | 'info' | 'warn' | 'error') => JSON.parse(captured[method][0])
 
   it('emits one JSON object through the method matching the level', () => {
-    const log = Logger.fromEnv({})
+    const env = {}
+    const event = 'service.started'
+    const expected = {
+      level: 'info',
+      event: 'service.started'
+    }
+    const log = Logger.fromEnv(env)
 
-    log.info('service.started')
+    log.info(event)
+    const line = lineFrom('info')
 
     expect(captured.info).toHaveLength(1)
-    expect(lineFrom('info')).toMatchObject({ level: 'info', event: 'service.started' })
+    expect(line).toMatchObject(expected)
   })
 
   it('routes each level to its own console method', () => {
-    const log = Logger.fromEnv({ LOG_LEVEL: 'debug' })
+    const env = {
+      LOG_LEVEL: 'debug'
+    }
+    const log = Logger.fromEnv(env)
 
     log.debug('d')
     log.info('i')
@@ -50,7 +62,8 @@ describe('Logger', () => {
   })
 
   it('drops lines below the configured threshold', () => {
-    const log = Logger.fromEnv({})
+    const env = {}
+    const log = Logger.fromEnv(env)
 
     log.debug('too quiet')
 
@@ -58,7 +71,10 @@ describe('Logger', () => {
   })
 
   it('lets LOG_LEVEL in the environment lower the threshold', () => {
-    const log = Logger.fromEnv({ LOG_LEVEL: 'debug' })
+    const env = {
+      LOG_LEVEL: 'debug'
+    }
+    const log = Logger.fromEnv(env)
 
     log.debug('now audible')
 
@@ -66,7 +82,10 @@ describe('Logger', () => {
   })
 
   it('ignores an unrecognised LOG_LEVEL in favour of the configured one', () => {
-    const log = Logger.fromEnv({ LOG_LEVEL: 'chatty' })
+    const env = {
+      LOG_LEVEL: 'chatty'
+    }
+    const log = Logger.fromEnv(env)
 
     log.debug('still quiet')
     log.info('still heard')
@@ -76,8 +95,11 @@ describe('Logger', () => {
   })
 
   it('accepts a nullish environment', () => {
-    expect(() => Logger.fromEnv(null).info('fine')).not.toThrow()
-    expect(() => Logger.fromEnv(undefined).info('fine')).not.toThrow()
+    const logFromNull = () => Logger.fromEnv(null).info('fine')
+    const logFromUndefined = () => Logger.fromEnv(undefined).info('fine')
+
+    expect(logFromNull).not.toThrow()
+    expect(logFromUndefined).not.toThrow()
   })
 
   /*
@@ -85,9 +107,16 @@ describe('Logger', () => {
    * reach the logger through `configure` alone — nothing else is wired.
    */
   it('takes its threshold from the registered configuration', () => {
-    ConfigurationRegistry.configure(SystemDefaults.value, { logging: { level: 'error' } })
+    const env = {}
+    const overrides: Overrides<SystemConfiguration> = {
+      logging: {
+        level: 'error'
+      }
+    }
 
-    const log = Logger.fromEnv({})
+    ConfigurationRegistry.shared.configure(SystemDefaults.value, overrides)
+
+    const log = Logger.fromEnv(env)
 
     log.warn('suppressed')
     log.error('kept')
@@ -102,17 +131,33 @@ describe('Logger', () => {
    * sink, or a stream shared with another service.
    */
   it('stamps the service name from the environment on every line', () => {
-    Logger.fromEnv({ SERVICE_NAME: 'example-service' }).info('service.started')
+    const env = {
+      SERVICE_NAME: 'example-service'
+    }
+    const expected = 'example-service'
+    const log = Logger.fromEnv(env)
 
-    expect(lineFrom('info').service).toBe('example-service')
+    log.info('service.started')
+    const line = lineFrom('info')
+
+    expect(line.service).toBe(expected)
   })
 
   it('falls back to the configured service name with no environment', () => {
-    ConfigurationRegistry.configure(SystemDefaults.value, { logging: { service: 'article-service' } })
+    const env = {}
+    const overrides: Overrides<SystemConfiguration> = {
+      logging: {
+        service: 'article-service'
+      }
+    }
+    const expected = 'article-service'
 
-    Logger.fromEnv({}).info('tagged')
+    ConfigurationRegistry.shared.configure(SystemDefaults.value, overrides)
 
-    expect(lineFrom('info').service).toBe('article-service')
+    Logger.fromEnv(env).info('tagged')
+    const line = lineFrom('info')
+
+    expect(line.service).toBe(expected)
   })
 
   /*
@@ -122,11 +167,22 @@ describe('Logger', () => {
    * rename does not touch and can retain a stale template name.
    */
   it('prefers the environment over a stale configured name', () => {
-    ConfigurationRegistry.configure(SystemDefaults.value, { logging: { service: 'template-service' } })
+    const env = {
+      SERVICE_NAME: 'example-service'
+    }
+    const overrides: Overrides<SystemConfiguration> = {
+      logging: {
+        service: 'template-service'
+      }
+    }
+    const expected = 'example-service'
 
-    Logger.fromEnv({ SERVICE_NAME: 'example-service' }).info('tagged')
+    ConfigurationRegistry.shared.configure(SystemDefaults.value, overrides)
 
-    expect(lineFrom('info').service).toBe('example-service')
+    Logger.fromEnv(env).info('tagged')
+    const line = lineFrom('info')
+
+    expect(line.service).toBe(expected)
   })
 
   /*
@@ -136,44 +192,86 @@ describe('Logger', () => {
    * stream. `unknown` makes it a value a query can find.
    */
   it('says so when neither the environment nor the surface names one', () => {
-    Logger.fromEnv({}).info('untagged')
+    const env = {}
+    const expected = 'unknown'
+    const log = Logger.fromEnv(env)
 
-    expect(lineFrom('info').service).toBe('unknown')
+    log.info('untagged')
+    const line = lineFrom('info')
+
+    expect(line.service).toBe(expected)
   })
 
-  it.each([[''], ['   ']])('treats %p as unnamed rather than as a name', value => {
-    Logger.fromEnv({ SERVICE_NAME: value }).info('untagged')
+  const blankNames = [[''], ['   ']]
 
-    expect(lineFrom('info').service).toBe('unknown')
+  it.each(blankNames)('treats %p as unnamed rather than as a name', value => {
+    const env = {
+      SERVICE_NAME: value
+    }
+    const expected = 'unknown'
+    const log = Logger.fromEnv(env)
+
+    log.info('untagged')
+    const line = lineFrom('info')
+
+    expect(line.service).toBe(expected)
   })
 
   it('never leaves the service key off a line', () => {
-    Logger.fromEnv(null).info('untagged')
+    const log = Logger.fromEnv(null)
 
-    expect(lineFrom('info')).toHaveProperty('service')
+    log.info('untagged')
+    const line = lineFrom('info')
+
+    expect(line).toHaveProperty('service')
   })
 
   it('carries context onto every line', () => {
-    Logger.fromEnv({}, { requestId: 'abc123' }).info('with context')
+    const env = {}
+    const context = {
+      requestId: 'abc123'
+    }
+    const expected = 'abc123'
+    const log = Logger.fromEnv(env, context)
 
-    expect(lineFrom('info').requestId).toBe('abc123')
+    log.info('with context')
+    const line = lineFrom('info')
+
+    expect(line.requestId).toBe(expected)
   })
 
   it('adds context in a child while keeping the parent threshold', () => {
-    const log = Logger.fromEnv({}, { requestId: 'abc123' })
+    const env = {}
+    const context = {
+      requestId: 'abc123'
+    }
+    const childContext = {
+      component: 'ArticleService'
+    }
+    const expected = {
+      requestId: 'abc123',
+      component: 'ArticleService'
+    }
+    const log = Logger.fromEnv(env, context)
 
-    log.child({ component: 'ArticleService' }).info('derived')
+    log.child(childContext).info('derived')
+    const line = lineFrom('info')
 
-    expect(lineFrom('info')).toMatchObject({ requestId: 'abc123', component: 'ArticleService' })
+    expect(line).toMatchObject(expected)
   })
 
   it('does not let a child leak its context back into the parent', () => {
-    const log = Logger.fromEnv({})
+    const env = {}
+    const childContext = {
+      extra: 'child-only'
+    }
+    const log = Logger.fromEnv(env)
 
-    log.child({ extra: 'child-only' })
+    log.child(childContext)
     log.info('parent')
+    const line = lineFrom('info')
 
-    expect(lineFrom('info').extra).toBeUndefined()
+    expect(line.extra).toBeUndefined()
   })
 
   /*
@@ -181,10 +279,21 @@ describe('Logger', () => {
    * costs every query and every dashboard column a prefix that says nothing.
    */
   it('flattens structured data onto the line', () => {
-    Logger.fromEnv({}).info('article.created', { id: 7 })
+    const env = {}
+    const data = {
+      id: 7
+    }
+    const expected = {
+      event: 'article.created',
+      id: 7
+    }
+    const log = Logger.fromEnv(env)
 
-    expect(lineFrom('info')).toMatchObject({ event: 'article.created', id: 7 })
-    expect(lineFrom('info').data).toBeUndefined()
+    log.info('article.created', data)
+    const line = lineFrom('info')
+
+    expect(line).toMatchObject(expected)
+    expect(line.data).toBeUndefined()
   })
 
   /*
@@ -193,9 +302,21 @@ describe('Logger', () => {
    * unscrubbed is not something a later fix can take back.
    */
   it('scrubs credential-shaped fields out of the payload', () => {
-    Logger.fromEnv({}).info('external_api.request', { provider: 'telegram', apiKey: 'live-key' })
+    const env = {}
+    const data = {
+      provider: 'telegram',
+      apiKey: 'live-key'
+    }
+    const expected = {
+      provider: 'telegram',
+      apiKey: '[redacted]'
+    }
+    const log = Logger.fromEnv(env)
 
-    expect(lineFrom('info')).toMatchObject({ provider: 'telegram', apiKey: '[redacted]' })
+    log.info('external_api.request', data)
+    const line = lineFrom('info')
+
+    expect(line).toMatchObject(expected)
   })
 
   /*
@@ -203,18 +324,50 @@ describe('Logger', () => {
    * the only useful part of an error line.
    */
   it('expands an Error in the payload to message and stack', () => {
-    Logger.fromEnv({}).error('failed', { cause: new Error('boom') })
+    const env = {}
+    const data = {
+      cause: new Error('boom')
+    }
+    const expectedMessage = 'boom'
+    const log = Logger.fromEnv(env)
 
+    log.error('failed', data)
     const { cause } = lineFrom('error')
 
-    expect(cause.message).toBe('boom')
+    expect(cause.message).toBe(expectedMessage)
     expect(typeof cause.stack).toBe('string')
   })
 
-  it('stamps an ISO timestamp on every line', () => {
-    Logger.fromEnv({}).info('timed')
+  it('shares the supplied clock with child loggers', () => {
+    const env = {}
+    const context = {}
+    const childContext = {
+      component: 'child'
+    }
+    const clock = new Time()
+    const instant = 1_700_000_000_000
+    const expected = ['2023-11-14T22:13:20.000Z', '2023-11-14T22:13:20.000Z']
 
-    expect(Number.isNaN(Date.parse(lineFrom('info').time))).toBe(false)
+    jest.spyOn(clock, 'now').mockReturnValue(instant)
+    const log = Logger.fromEnv(env, context, clock)
+    const child = log.child(childContext)
+
+    log.info('parent')
+    child.info('child')
+    const timestamps = captured.info.map(line => JSON.parse(line).time)
+
+    expect(timestamps).toEqual(expected)
+  })
+
+  it('stamps an ISO timestamp on every line', () => {
+    const env = {}
+    const log = Logger.fromEnv(env)
+
+    log.info('timed')
+    const line = lineFrom('info')
+    const unparseable = Number.isNaN(Date.parse(line.time))
+
+    expect(unparseable).toBe(false)
   })
 
   /*
@@ -224,28 +377,50 @@ describe('Logger', () => {
    */
   describe('message', () => {
     it('falls back to the event name when none is given', () => {
-      Logger.fromEnv({}).info('notification.sent')
-
-      expect(lineFrom('info')).toMatchObject({
+      const env = {}
+      const event = 'notification.sent'
+      const expected = {
         event: 'notification.sent',
         message: 'notification.sent'
-      })
+      }
+      const log = Logger.fromEnv(env)
+
+      log.info(event)
+      const line = lineFrom('info')
+
+      expect(line).toMatchObject(expected)
     })
 
     it('keeps the event name intact when a sentence is given', () => {
-      Logger.fromEnv({}).info('notification.sent', { provider: 'telegram' }, 'Notification sent via telegram')
-
-      expect(lineFrom('info')).toMatchObject({
+      const env = {}
+      const event = 'notification.sent'
+      const data = {
+        provider: 'telegram'
+      }
+      const sentence = 'Notification sent via telegram'
+      const expected = {
         event: 'notification.sent',
         message: 'Notification sent via telegram',
         provider: 'telegram'
-      })
+      }
+      const log = Logger.fromEnv(env)
+
+      log.info(event, data, sentence)
+      const line = lineFrom('info')
+
+      expect(line).toMatchObject(expected)
     })
 
     it('emits a sentence with no payload', () => {
-      Logger.fromEnv({}).warn('request.completed', undefined, 'Request completed: GET / (404)')
+      const env = {}
+      const event = 'request.completed'
+      const sentence = 'Request completed: GET / (404)'
+      const log = Logger.fromEnv(env)
 
-      expect(lineFrom('warn').message).toBe('Request completed: GET / (404)')
+      log.warn(event, undefined, sentence)
+      const line = lineFrom('warn')
+
+      expect(line.message).toBe(sentence)
     })
   })
 
@@ -257,16 +432,34 @@ describe('Logger', () => {
    * severity filter would never show it again.
    */
   describe('reserved keys', () => {
-    it.each(['level', 'event', 'message'])('does not let a payload overwrite %s', key => {
-      Logger.fromEnv({}).error('request.failed', { [key]: 'hijacked' })
+    const reservedKeys = ['level', 'event', 'message']
 
-      expect(lineFrom('error')[key]).not.toBe('hijacked')
+    it.each(reservedKeys)('does not let a payload overwrite %s', key => {
+      const env = {}
+      const hijacked = 'hijacked'
+      const data = {
+        [key]: hijacked
+      }
+      const log = Logger.fromEnv(env)
+
+      log.error('request.failed', data)
+      const line = lineFrom('error')
+
+      expect(line[key]).not.toBe(hijacked)
     })
 
     it('does not let context overwrite the level', () => {
-      Logger.fromEnv({}, { level: 'debug' }).error('request.failed')
+      const env = {}
+      const context = {
+        level: 'debug'
+      }
+      const expected = 'error'
+      const log = Logger.fromEnv(env, context)
 
-      expect(lineFrom('error').level).toBe('error')
+      log.error('request.failed')
+      const line = lineFrom('error')
+
+      expect(line.level).toBe(expected)
     })
   })
 
@@ -277,30 +470,67 @@ describe('Logger', () => {
    */
   describe('field selection', () => {
     it('emits every context field by default', () => {
-      Logger.fromEnv({ SERVICE_NAME: 'example-service' }, { requestId: 'r1', colo: 'SIN' }).info('tagged')
+      const env = {
+        SERVICE_NAME: 'example-service'
+      }
+      const context = {
+        requestId: 'r1',
+        colo: 'SIN'
+      }
+      const expected = {
+        service: 'example-service',
+        requestId: 'r1',
+        colo: 'SIN'
+      }
+      const log = Logger.fromEnv(env, context)
 
-      expect(lineFrom('info')).toMatchObject({ service: 'example-service', requestId: 'r1', colo: 'SIN' })
+      log.info('tagged')
+      const line = lineFrom('info')
+
+      expect(line).toMatchObject(expected)
     })
 
     it('keeps only the declared context fields', () => {
-      Logger.fromEnv(
-        { SERVICE_NAME: 'example-service', LOG_FIELDS: 'requestId,method' },
-        { requestId: 'r1', method: 'POST', colo: 'SIN' }
-      ).info('narrowed')
+      const env = {
+        SERVICE_NAME: 'example-service',
+        LOG_FIELDS: 'requestId,method'
+      }
+      const context = {
+        requestId: 'r1',
+        method: 'POST',
+        colo: 'SIN'
+      }
+      const expected = {
+        requestId: 'r1',
+        method: 'POST'
+      }
+      const log = Logger.fromEnv(env, context)
 
+      log.info('narrowed')
       const line = lineFrom('info')
 
-      expect(line).toMatchObject({ requestId: 'r1', method: 'POST' })
+      expect(line).toMatchObject(expected)
       expect(line.colo).toBeUndefined()
       expect(line.service).toBeUndefined()
     })
 
     it('never filters the payload', () => {
-      Logger.fromEnv({ LOG_FIELDS: 'requestId' }, { colo: 'SIN' }).warn('authentication.failed', {
+      const env = {
+        LOG_FIELDS: 'requestId'
+      }
+      const context = {
+        colo: 'SIN'
+      }
+      const data = {
         reason: 'api_key_absent'
-      })
+      }
+      const expected = 'api_key_absent'
+      const log = Logger.fromEnv(env, context)
 
-      expect(lineFrom('warn').reason).toBe('api_key_absent')
+      log.warn('authentication.failed', data)
+      const line = lineFrom('warn')
+
+      expect(line.reason).toBe(expected)
     })
 
     /*
@@ -309,58 +539,147 @@ describe('Logger', () => {
      * why it cannot fall through to the surface.
      */
     it('treats an empty declaration as no context at all', () => {
-      Logger.fromEnv({ SERVICE_NAME: 'example-service', LOG_FIELDS: '' }, { requestId: 'r1' }).info('bare')
+      const env = {
+        SERVICE_NAME: 'example-service',
+        LOG_FIELDS: ''
+      }
+      const context = {
+        requestId: 'r1'
+      }
+      const expected = {
+        level: 'info',
+        event: 'bare',
+        message: 'bare'
+      }
+      const log = Logger.fromEnv(env, context)
 
+      log.info('bare')
       const line = lineFrom('info')
 
-      expect(line).toMatchObject({ level: 'info', event: 'bare', message: 'bare' })
+      expect(line).toMatchObject(expected)
       expect(line.requestId).toBeUndefined()
       expect(line.service).toBeUndefined()
     })
 
     it('reads a star as every field', () => {
-      Logger.fromEnv({ LOG_FIELDS: '*' }, { requestId: 'r1', colo: 'SIN' }).info('everything')
+      const env = {
+        LOG_FIELDS: '*'
+      }
+      const context = {
+        requestId: 'r1',
+        colo: 'SIN'
+      }
+      const expected = {
+        requestId: 'r1',
+        colo: 'SIN'
+      }
+      const log = Logger.fromEnv(env, context)
 
-      expect(lineFrom('info')).toMatchObject({ requestId: 'r1', colo: 'SIN' })
+      log.info('everything')
+      const line = lineFrom('info')
+
+      expect(line).toMatchObject(expected)
     })
 
     it('tolerates spacing in the declaration', () => {
-      Logger.fromEnv({ LOG_FIELDS: ' requestId , method ' }, { requestId: 'r1', method: 'GET' }).info('spaced')
+      const env = {
+        LOG_FIELDS: ' requestId , method '
+      }
+      const context = {
+        requestId: 'r1',
+        method: 'GET'
+      }
+      const expected = {
+        requestId: 'r1',
+        method: 'GET'
+      }
+      const log = Logger.fromEnv(env, context)
 
-      expect(lineFrom('info')).toMatchObject({ requestId: 'r1', method: 'GET' })
+      log.info('spaced')
+      const line = lineFrom('info')
+
+      expect(line).toMatchObject(expected)
     })
 
     it('takes the declaration from the configured surface', () => {
-      ConfigurationRegistry.configure(SystemDefaults.value, { logging: { fields: ['requestId'] } })
+      const env = {}
+      const overrides: Overrides<SystemConfiguration> = {
+        logging: {
+          fields: ['requestId']
+        }
+      }
+      const context = {
+        requestId: 'r1',
+        colo: 'SIN'
+      }
+      const expectedRequestId = 'r1'
 
-      Logger.fromEnv({}, { requestId: 'r1', colo: 'SIN' }).info('from surface')
+      ConfigurationRegistry.shared.configure(SystemDefaults.value, overrides)
 
-      expect(lineFrom('info').requestId).toBe('r1')
-      expect(lineFrom('info').colo).toBeUndefined()
+      Logger.fromEnv(env, context).info('from surface')
+      const line = lineFrom('info')
+
+      expect(line.requestId).toBe(expectedRequestId)
+      expect(line.colo).toBeUndefined()
     })
 
     it('prefers the environment over the configured surface', () => {
-      ConfigurationRegistry.configure(SystemDefaults.value, { logging: { fields: ['requestId'] } })
+      const env = {
+        LOG_FIELDS: 'colo'
+      }
+      const overrides: Overrides<SystemConfiguration> = {
+        logging: {
+          fields: ['requestId']
+        }
+      }
+      const context = {
+        requestId: 'r1',
+        colo: 'SIN'
+      }
+      const expectedColo = 'SIN'
 
-      Logger.fromEnv({ LOG_FIELDS: 'colo' }, { requestId: 'r1', colo: 'SIN' }).info('env wins')
+      ConfigurationRegistry.shared.configure(SystemDefaults.value, overrides)
 
-      expect(lineFrom('info').colo).toBe('SIN')
-      expect(lineFrom('info').requestId).toBeUndefined()
+      Logger.fromEnv(env, context).info('env wins')
+      const line = lineFrom('info')
+
+      expect(line.colo).toBe(expectedColo)
+      expect(line.requestId).toBeUndefined()
     })
 
     it('drops the timestamp when it is not declared', () => {
-      Logger.fromEnv({ LOG_FIELDS: 'requestId' }, { requestId: 'r1' }).info('untimed')
+      const env = {
+        LOG_FIELDS: 'requestId'
+      }
+      const context = {
+        requestId: 'r1'
+      }
+      const log = Logger.fromEnv(env, context)
 
-      expect(lineFrom('info').time).toBeUndefined()
+      log.info('untimed')
+      const line = lineFrom('info')
+
+      expect(line.time).toBeUndefined()
     })
 
     it('carries the declaration into a child', () => {
-      const log = Logger.fromEnv({ LOG_FIELDS: 'requestId' }, { requestId: 'r1' })
+      const env = {
+        LOG_FIELDS: 'requestId'
+      }
+      const context = {
+        requestId: 'r1'
+      }
+      const childContext = {
+        colo: 'SIN'
+      }
+      const expectedRequestId = 'r1'
+      const log = Logger.fromEnv(env, context)
 
-      log.child({ colo: 'SIN' }).info('derived')
+      log.child(childContext).info('derived')
+      const line = lineFrom('info')
 
-      expect(lineFrom('info').requestId).toBe('r1')
-      expect(lineFrom('info').colo).toBeUndefined()
+      expect(line.requestId).toBe(expectedRequestId)
+      expect(line.colo).toBeUndefined()
     })
   })
 })

@@ -1,9 +1,6 @@
 /**
  * Security
  */
-/**
- * Security
- */
 import { SafeComparison } from '@/security/SafeComparison'
 
 /**

@@ -27,20 +27,39 @@ to compare. Do not insert a blank line after every statement.
 Keep build configuration lists expanded with one entry per line, even when a short list fits within the print width.
 `rollup.config.ts` is excluded from Prettier to preserve that layout; review its formatting manually.
 
+## Objects and arguments
+
+Write every non-empty object literal one property per line, including objects with a single property. Only an empty `{}`
+stays inline. When a call has a multi-line argument before its last argument, give every argument its own line. Name a
+multi-line callback before passing it ahead of a short last argument so Prettier preserves the layout.
+
+The repository uses Prettier with `objectWrap: preserve`. It keeps expanded objects expanded; it does not expand an
+inline object automatically. A layout-only change is checked by comparing syntax tokens and string text before and after
+formatting.
+
 ## Tests
 
-Name each case after the observable behavior. Separate setup, the action, and assertions when they are distinct steps. A
-direct assertion around a pure function or promise is enough when there is no separate action to explain.
+Name each case after the observable behavior and write arrange, act and assert blocks separated by blank lines. Name the
+inputs and expected value, name the result of the call under test, and assert on that result. Keep calls under test, raw
+JSON strings and object literals out of `expect(...)`. Name a throwing action before asserting on it, and use a named
+type in generic calls. Table-driven tests keep their rows in a named constant.
 
 ```ts
 it('calls the loader on every read when no cache is available', async () => {
   const cache = new NoopCacheStore()
-  const load = jest.fn(async () => 'loaded')
+  const store = null
+  const key = 'key'
+  const value = 'loaded'
+  const load = jest.fn(async () => value)
+  const expected = [value, value]
+  const expectedLoads = 2
 
-  await cache.remember(null, 'key', load)
-  await cache.remember(null, 'key', load)
+  const first = await cache.remember(store, key, load)
+  const second = await cache.remember(store, key, load)
+  const results = [first, second]
 
-  expect(load).toHaveBeenCalledTimes(2)
+  expect(results).toEqual(expected)
+  expect(load).toHaveBeenCalledTimes(expectedLoads)
 })
 ```
 
