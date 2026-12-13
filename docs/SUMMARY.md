@@ -9,6 +9,7 @@
 
 ## Release Information
 
+- [1.5.2 — Instance APIs with compatible static aliases](release-notes/1.5.2.md)
 - [1.5.1 — API tokens verified against published keys](release-notes/1.5.1.md)
 - [1.5.0 — Platform API token verification](release-notes/1.5.0.md)
 - [1.4.0 — Classes, with the old names kept until 2.0.0](release-notes/1.4.0.md)
@@ -22,6 +23,8 @@
 
 ## Changes Log
 
+- [2026-12-14 — Release review and clock injection](changes-log/2026-12-14.md)
+- [2026-12-13 — Instances where a class holds something](changes-log/2026-12-13.md)
 - [2026-12-08 — API token verification in the kernel](changes-log/2026-12-08.md)
 - [2026-12-06 — The house style, and a clean audit](changes-log/2026-12-06.md)
 - [2026-10-26 — Readability and formatting checks](changes-log/2026-10-26.md)
