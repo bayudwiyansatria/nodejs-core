@@ -18,8 +18,8 @@ import {
  * The names deprecated in 1.4.0 keep behaving exactly as their replacements until 2.0.0 removes them.
  *
  * @remarks
- * Every Worker imports `configure`, `systemDefaults` and `timingSafeEqual`, and some `resolve` and `redact`; adopting
- * 1.4.0 must change nothing until a Worker moves to the class forms.
+ * Consumers importing `configure`, `systemDefaults`, `timingSafeEqual`, `resolve` and `redact` keep the same
+ * behaviour until they migrate to the class forms.
  */
 describe('deprecated names', () => {
   it('systemDefaults is SystemDefaults.value', () => {

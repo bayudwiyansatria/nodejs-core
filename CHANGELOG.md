@@ -120,10 +120,10 @@ development dependency audit. No public behaviour changed. See the [release note
 
 ### Changed
 
-- The source follows the estate's house style: classes one per file, import banners, and `@author`, `@version` and
+- The source follows the project's code style: classes one per file, import banners, and `@author`, `@version` and
   `@since` on every declaration and member. Module constants in `Logger`, `Retry`, `LogFields`, `Signature` and the
   redaction rules moved onto their classes. No public behaviour changed
-- Feature, Main and Release workflows run Node 24, as the Workers that consume the package do
+- Feature, Main and Release workflows run Node 24
 - `honkit` `^8.1.0` and dependency overrides for `glob`, `minimatch`, `typedoc`, `js-beautify` and `websocket-driver`;
   `npm audit` reports no vulnerabilities
 
@@ -346,7 +346,12 @@ whose placeholder source was removed.
 
 See [docs/release-notes/1.0.0.md](docs/release-notes/1.0.0.md) for full release details.
 
-[Unreleased]: https://github.com/bayudwiyansatria/nodejs-core/compare/1.3.1...HEAD
+[Unreleased]: https://github.com/bayudwiyansatria/nodejs-core/compare/1.5.2...HEAD
+[1.5.2]: https://github.com/bayudwiyansatria/nodejs-core/compare/1.5.1...1.5.2
+[1.5.1]: https://github.com/bayudwiyansatria/nodejs-core/compare/1.5.0...1.5.1
+[1.5.0]: https://github.com/bayudwiyansatria/nodejs-core/compare/1.4.0...1.5.0
+[1.4.0]: https://github.com/bayudwiyansatria/nodejs-core/compare/1.3.2...1.4.0
+[1.3.2]: https://github.com/bayudwiyansatria/nodejs-core/compare/1.3.1...1.3.2
 [1.3.1]: https://github.com/bayudwiyansatria/nodejs-core/compare/1.3.0...1.3.1
 [1.3.0]: https://github.com/bayudwiyansatria/nodejs-core/compare/1.2.1...1.3.0
 [1.2.1]: https://github.com/bayudwiyansatria/nodejs-core/compare/1.2.0...1.2.1

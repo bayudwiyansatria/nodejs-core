@@ -6,20 +6,20 @@ import type { ApiTokenRoute } from '@/types/tokens/ApiTokenRoute'
 /**
  * @interface
  *
- * Which routes accept a platform API token besides the estate key, and how a token is checked.
+ * Which routes accept an API token, and how that token is checked.
  *
  * @remarks
- * A token is a JWT the authentication center signs when a platform API key is exchanged: the person as `sub`, the
+ * A token is a JWT an authentication service signs when an API key is exchanged: the caller as `sub`, the
  * key's `scopes`, and an audience apart from the session's, so a session cannot be presented as a token.
  *
  * With `keySetUrl`, a token is an `ES256` JWT checked against the public keys published there, and the deployment holds
  * no secret. Without it, a token is an `HS256` JWT checked against the secret read from the runtime's environment
  * under `secretName`, `JWT_SECRET` by default, never configured in code.
  *
- * An adapter's security middleware takes these settings; without them it accepts the estate key alone.
+ * Adapters use these settings to configure token verification.
  *
  * @author Bayu Dwiyan Satria
- * @version 1.5.1
+ * @version 1.5.2
  * @since 1.5.0
  */
 export interface ApiTokenSettings {

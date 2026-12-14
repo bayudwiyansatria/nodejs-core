@@ -33,6 +33,6 @@
 - [2026-09-05 — One `chunk`, from two that disagreed](changes-log/2026-09-05.md)
 - [2026-08-24 — What the log lines actually looked like](changes-log/2026-08-24.md)
 - [2026-08-23 — `Logger` stops restating what the runtime knows](changes-log/2026-08-23.md)
-- [2026-08-20 — One release-notes format across the family](changes-log/2026-08-20.md)
+- [2026-08-20 — Consistent release-note formatting](changes-log/2026-08-20.md)
 - [2026-08-08 — `DeliverySettings`](changes-log/2026-08-08.md)
 - [2026-08-07 — Documentation tags and the type layout](changes-log/2026-08-07.md)

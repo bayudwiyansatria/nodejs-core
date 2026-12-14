@@ -4,7 +4,7 @@
 [![Coverage](https://codecov.io/gh/bayudwiyansatria/nodejs-core/graph/badge.svg?token=V029T8Yx6X)](https://codecov.io/gh/bayudwiyansatria/nodejs-core)
 [![License](https://img.shields.io/github/license/bayudwiyansatria/nodejs-core)](LICENSE)
 [![Version](https://img.shields.io/github/package-json/v/bayudwiyansatria/nodejs-core)](package.json)
-[![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 A vendor-neutral TypeScript foundation for Node.js services. It provides capability contracts, configuration resolution,
 structured logging, bounded retries, security helpers, and consistent service responses without coupling business logic
@@ -338,7 +338,7 @@ See the [readability guide](docs/reference/readability.md) for logical spacing, 
 - [Developer documentation](docs/README.md)
 - [Configuration reference](docs/reference/configuration.md)
 - [Latest release notes](docs/release-notes/1.5.2.md)
-- [Latest engineering changes log](docs/changes-log/2026-09-17.md)
+- [Latest engineering changes log](docs/changes-log/2026-12-14.md)
 - [Generated API reference](https://bayudwiyansatria.github.io/nodejs-core)
 - [Changelog](CHANGELOG.md)
 
