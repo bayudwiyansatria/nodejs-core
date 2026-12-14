@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and releases
 
 ## [Unreleased]
 
+### Security
+
+- Override the documentation toolchain's `css-what` dependency to `^8.1.0`, fixing CSS selector escaping and nested
+  selector stack overflows. The dependency audit reports zero vulnerabilities.
+
 ## [1.5.2] - 2026-12-14
 
 See the [release notes](docs/release-notes/1.5.2.md) and the [release review](docs/changes-log/2026-12-14.md).
