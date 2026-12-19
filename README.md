@@ -154,18 +154,18 @@ LOG_FIELDS=""                      # no ambient context fields
 Applications program against small, runtime-neutral interfaces. Adapter packages bind those interfaces to concrete
 infrastructure.
 
-| Interface               | Responsibility              |
-| ----------------------- | --------------------------- |
-| `CacheStore`            | Key/value caching           |
-| `CoordinationStore`     | Locks and coordination      |
-| `DataStore`             | Document or record storage  |
-| `InferenceEngine`       | Model inference             |
-| `MessageQueue`          | Message publishing/handling |
-| `ObjectStore`           | Object and blob storage     |
-| `RateLimiter`           | Request throttling          |
-| `SqlConnectionProvider` | Relational connections      |
-| `TelemetrySink`         | Metrics and request facts   |
-| `VectorIndex`           | Vector search               |
+| Interface               | Responsibility                 |
+| ----------------------- | ------------------------------ |
+| `CacheStore`            | Key/value caching              |
+| `CoordinationStore`     | Locks and coordination         |
+| `DataStore`             | SQL queries and atomic batches |
+| `InferenceEngine`       | Model inference                |
+| `MessageQueue`          | Message publishing/handling    |
+| `ObjectStore`           | Object and blob storage        |
+| `RateLimiter`           | Request throttling             |
+| `SqlConnectionProvider` | Relational connections         |
+| `TelemetrySink`         | Metrics and request facts      |
+| `VectorIndex`           | Vector search                  |
 
 No-op implementations are available for cache, messaging, rate limiting, and telemetry. They are useful in tests and in
 deployments where those capabilities are intentionally disabled.

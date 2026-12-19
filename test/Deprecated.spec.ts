@@ -1,18 +1,22 @@
-import {
-  ApiTokenVerifier,
-  ConfigurationRegistry,
-  configure,
-  Redactor,
-  redact,
-  resolve,
-  Retry,
-  SafeComparison,
-  Signature,
-  SystemDefaults,
-  systemDefaults,
-  Time,
-  timingSafeEqual
-} from '../src/index'
+/**
+ * Core
+ */
+import { ConfigurationRegistry, configure, resolve, Retry } from '@/index'
+
+/**
+ * Constants
+ */
+import { SystemDefaults, systemDefaults } from '@/index'
+
+/**
+ * Security
+ */
+import { ApiTokenVerifier, Redactor, redact, SafeComparison, timingSafeEqual } from '@/index'
+
+/**
+ * Utilities
+ */
+import { Signature, Time } from '@/index'
 
 /**
  * The names deprecated in 1.4.0 keep behaving exactly as their replacements until 2.0.0 removes them.
@@ -103,6 +107,7 @@ describe('statics deprecated in 1.5.2', () => {
         a: 1
       }
     }
+    const expectedOverrides = {}
     const expectedBefore = {
       a: 1
     }
@@ -116,15 +121,14 @@ describe('statics deprecated in 1.5.2', () => {
     const registeredDefaults = ConfigurationRegistry.defaults
     const registeredOverrides = ConfigurationRegistry.overrides
 
-    expect(before).toEqual(expectedBefore)
-    expect(registeredDefaults).toEqual(expectedDefaults)
-    expect(registeredOverrides).toEqual({})
-
     ConfigurationRegistry.overrides = overrides
 
     const after = ConfigurationRegistry.resolve('example')
     const afterShared = ConfigurationRegistry.shared.resolve('example')
 
+    expect(before).toEqual(expectedBefore)
+    expect(registeredDefaults).toEqual(expectedDefaults)
+    expect(registeredOverrides).toEqual(expectedOverrides)
     expect(after).toEqual(expectedAfter)
     expect(afterShared).toEqual(expectedAfter)
   })

@@ -73,6 +73,6 @@ export { configure } from '@/deprecated/configure'
 export { resolve } from '@/deprecated/resolve'
 export { Retry } from '@/core/Retry'
 
-export type { RetryOptions } from '@/core/RetryOptions'
+export type { RetryOptions } from '@/core/retries/RetryOptions'
 
 export { NoopCacheStore, NoopMessageQueue, NoopRateLimiter, NoopTelemetrySink } from '@/core/noop'

@@ -1,4 +1,7 @@
-import { MissingCapabilityError } from '../../src/index'
+/**
+ * Exceptions
+ */
+import { MissingCapabilityError } from '@/index'
 
 describe('MissingCapabilityError', () => {
   it('is an Error', () => {

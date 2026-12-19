@@ -1,6 +1,17 @@
-import { ConfigurationRegistry, Retry, SystemDefaults } from '../../src/index'
+/**
+ * Core
+ */
+import { ConfigurationRegistry, Retry } from '@/index'
 
-import type { Logger } from '../../src/index'
+/**
+ * Constants
+ */
+import { SystemDefaults } from '@/index'
+
+/**
+ * Types
+ */
+import type { Logger } from '@/index'
 
 /**
  * A failure shaped like an HTTP client's, without depending on one.
@@ -107,7 +118,7 @@ describe('Retry#run', () => {
     expect(operation).toHaveBeenCalledTimes(1)
   })
 
-  const unusableAttempts = [0, -2, Number.NaN]
+  const unusableAttempts = [0, -2, Number.NaN, Infinity, -Infinity]
 
   it.each(unusableAttempts)('runs once when asked for %p attempts', async attempts => {
     const outcome = 'done'
@@ -162,39 +173,137 @@ describe('Retry#run', () => {
   })
 
   it('doubles the backoff and logs each re-attempt under the named event', async () => {
-    jest.useFakeTimers()
-
-    try {
-      const warn = jest.fn()
-      const logger = {
-        warn
-      } as unknown as Logger
-      const operation = jest.fn().mockRejectedValue(httpFailure(503))
-      const options = {
-        attempts: 3,
-        backoffMs: 100,
-        logger,
-        event: 'rates.retry'
-      }
-      const expectedReattempts = [
-        ['rates.retry', 1, 100],
-        ['rates.retry', 2, 200]
-      ]
-
-      const run = new Retry().run(operation, options)
-      const settled = expect(run).rejects.toThrow('status 503')
-
-      await jest.advanceTimersByTimeAsync(100)
-      await jest.advanceTimersByTimeAsync(200)
-      await settled
-
-      const reattempts = warn.mock.calls.map(([event, data]) => [event, data.attempt, data.delayMs])
-
-      expect(operation).toHaveBeenCalledTimes(3)
-      expect(reattempts).toEqual(expectedReattempts)
-    } finally {
-      jest.useRealTimers()
+    const warn = jest.fn()
+    const logger = {
+      warn
+    } as unknown as Logger
+    const sleep = jest.fn().mockResolvedValue(undefined)
+    const failure = httpFailure(503)
+    const operation = jest.fn().mockRejectedValue(failure)
+    const options = {
+      attempts: 3,
+      backoffMs: 100,
+      logger,
+      event: 'rates.retry'
     }
+    const expectedReattempts = [
+      ['rates.retry', 1, 100],
+      ['rates.retry', 2, 200]
+    ]
+    const expectedDelays = [100, 200]
+    const retry = new Retry(ConfigurationRegistry.shared, sleep)
+
+    const run = retry.run(operation, options)
+    const caught = await run.catch(error => error)
+    const reattempts = warn.mock.calls.map(([event, data]) => [event, data.attempt, data.delayMs])
+    const delays = sleep.mock.calls.map(([ms]) => ms)
+
+    expect(caught).toBe(failure)
+    expect(operation).toHaveBeenCalledTimes(3)
+    expect(reattempts).toEqual(expectedReattempts)
+    expect(delays).toEqual(expectedDelays)
+  })
+})
+
+describe('finite retry settings', () => {
+  const unusableBudgets = [Infinity, -Infinity, Number.NaN, Number.MAX_VALUE, Number.MAX_SAFE_INTEGER + 1]
+  const unusableBackoffs = [Infinity, -Infinity, Number.NaN, -5]
+
+  it.each(unusableBudgets)('stops after one failed attempt for the explicit budget %p', async attempts => {
+    const failure = httpFailure(503)
+    const cutoff = new Error('An invalid budget must not reach a wait')
+    const sleep = jest.fn().mockRejectedValue(cutoff)
+    const operation = jest.fn().mockRejectedValue(failure)
+    const registry = new ConfigurationRegistry()
+    const retry = new Retry(registry, sleep)
+    const options = {
+      attempts,
+      backoffMs: 0
+    }
+
+    const run = retry.run(operation, options)
+
+    await expect(run).rejects.toBe(failure)
+    expect(operation).toHaveBeenCalledTimes(1)
+    expect(sleep).not.toHaveBeenCalled()
+  })
+
+  it.each(unusableBudgets)('stops after one failed attempt for the configured budget %p', async retries => {
+    const failure = httpFailure(503)
+    const cutoff = new Error('An invalid budget must not reach a wait')
+    const sleep = jest.fn().mockRejectedValue(cutoff)
+    const operation = jest.fn().mockRejectedValue(failure)
+    const defaults = {
+      delivery: {
+        retries,
+        retryBackoffMs: 0
+      }
+    }
+    const registry = new ConfigurationRegistry(defaults)
+    const retry = new Retry(registry, sleep)
+
+    const run = retry.run(operation)
+
+    await expect(run).rejects.toBe(failure)
+    expect(operation).toHaveBeenCalledTimes(1)
+    expect(sleep).not.toHaveBeenCalled()
+  })
+
+  it.each(unusableBackoffs)('uses a zero wait for the backoff %p', async backoffMs => {
+    const outcome = 'done'
+    const operation = jest.fn().mockRejectedValueOnce(httpFailure(503)).mockResolvedValue(outcome)
+    const sleep = jest.fn().mockResolvedValue(undefined)
+    const retry = new Retry(new ConfigurationRegistry(), sleep)
+    const options = {
+      attempts: 2,
+      backoffMs
+    }
+
+    const result = await retry.run(operation, options)
+
+    expect(result).toBe(outcome)
+    expect(operation).toHaveBeenCalledTimes(2)
+    expect(sleep).toHaveBeenCalledWith(0)
+  })
+
+  it('keeps zero waits finite throughout a large finite attempt budget', async () => {
+    const failure = httpFailure(503)
+    const operation = jest.fn().mockRejectedValue(failure)
+    const sleep = jest.fn().mockResolvedValue(undefined)
+    const retry = new Retry(new ConfigurationRegistry(), sleep)
+    const attempts = 1026
+    const expectedWaits = attempts - 1
+    const options = {
+      attempts,
+      backoffMs: 0
+    }
+
+    const run = retry.run(operation, options)
+
+    await expect(run).rejects.toBe(failure)
+    expect(operation).toHaveBeenCalledTimes(attempts)
+    expect(sleep).toHaveBeenCalledTimes(expectedWaits)
+    expect(sleep).toHaveBeenLastCalledWith(0)
+  })
+
+  it('rethrows the last failure before exponential backoff overflows', async () => {
+    const firstFailure = httpFailure(503)
+    const lastFailure = httpFailure(502)
+    const operation = jest.fn().mockRejectedValueOnce(firstFailure).mockRejectedValue(lastFailure)
+    const sleep = jest.fn().mockResolvedValue(undefined)
+    const retry = new Retry(new ConfigurationRegistry(), sleep)
+    const backoffMs = Number.MAX_VALUE
+    const options = {
+      attempts: 3,
+      backoffMs
+    }
+
+    const run = retry.run(operation, options)
+
+    await expect(run).rejects.toBe(lastFailure)
+    expect(operation).toHaveBeenCalledTimes(2)
+    expect(sleep).toHaveBeenCalledTimes(1)
+    expect(sleep).toHaveBeenCalledWith(backoffMs)
   })
 })
 

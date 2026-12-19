@@ -267,8 +267,12 @@ export class ConfigurationRegistry {
    * @since 1.5.2
    */
   public readonly resolve = <S = unknown>(module: string): S => {
-    const base = this.defaults[module] as Record<string, unknown> | undefined
-    const override = this.overrides[module] as Record<string, unknown> | undefined
+    const base = Object.prototype.hasOwnProperty.call(this.defaults, module)
+      ? (this.defaults[module] as Record<string, unknown> | undefined)
+      : undefined
+    const override = Object.prototype.hasOwnProperty.call(this.overrides, module)
+      ? (this.overrides[module] as Record<string, unknown> | undefined)
+      : undefined
 
     /*
      * Throw rather than return undefined. Otherwise the fault surfaces at

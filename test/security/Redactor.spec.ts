@@ -1,4 +1,7 @@
-import { Redactor } from '../../src/index'
+/**
+ * Security
+ */
+import { Redactor } from '@/index'
 
 describe('redact', () => {
   const masked = '[redacted]'

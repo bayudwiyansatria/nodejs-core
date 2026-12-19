@@ -1,4 +1,7 @@
-import { Json } from '../../src/index'
+/**
+ * Utilities
+ */
+import { Json } from '@/index'
 
 type Quote = {
   symbol: string

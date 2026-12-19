@@ -1,4 +1,7 @@
-import { NoopCacheStore, NoopMessageQueue, NoopRateLimiter, NoopTelemetrySink } from '../../src/index'
+/**
+ * Core
+ */
+import { NoopCacheStore, NoopMessageQueue, NoopRateLimiter, NoopTelemetrySink } from '@/index'
 
 describe('NoopCacheStore', () => {
   const cache = new NoopCacheStore()
@@ -24,9 +27,11 @@ describe('NoopCacheStore', () => {
   })
 
   it('has no keys', async () => {
+    const expectedKeys: string[] = []
+
     const keys = await cache.keys()
 
-    expect(keys).toEqual([])
+    expect(keys).toEqual(expectedKeys)
   })
 
   /*

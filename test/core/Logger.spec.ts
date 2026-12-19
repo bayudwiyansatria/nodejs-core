@@ -1,6 +1,22 @@
-import { ConfigurationRegistry, Logger, SystemDefaults, Time } from '../../src/index'
+/**
+ * Core
+ */
+import { ConfigurationRegistry, Logger } from '@/index'
 
-import type { Overrides, SystemConfiguration } from '../../src/index'
+/**
+ * Constants
+ */
+import { SystemDefaults } from '@/index'
+
+/**
+ * Utilities
+ */
+import { Time } from '@/index'
+
+/**
+ * Types
+ */
+import type { Overrides, SystemConfiguration } from '@/index'
 
 describe('Logger', () => {
   /**

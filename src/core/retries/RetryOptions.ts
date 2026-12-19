@@ -14,7 +14,7 @@ import type { Logger } from '@/core/Logger'
  * `retryBackoffMs`, so a deployment tunes every retry in one place and a call
  * site overrides only what is genuinely different about its operation.
  *
- * Declared beside {@link Retry} in `core/` rather than in `types/`, because it
+ * Kept under the {@link Retry} parent in `core/retries/` rather than in `types/`, because it
  * names {@link Logger}, and the leaf layers do not import from `core/`.
  *
  * @author Bayu Dwiyan Satria
@@ -23,7 +23,8 @@ import type { Logger } from '@/core/Logger'
  */
 export interface RetryOptions {
   /**
-   * Total attempts, including the first. Anything below one is treated as one.
+   * Total attempts, including the first. Fractional counts are truncated.
+   * Non-finite or unsafe counts, and values below one, use one.
    *
    * @defaultValue `delivery.retries + 1`
    *
@@ -35,6 +36,7 @@ export interface RetryOptions {
 
   /**
    * Delay before the second attempt, in milliseconds, doubling thereafter.
+   * Negative or non-finite values use zero. An overflowing delay ends the retries.
    *
    * @defaultValue `delivery.retryBackoffMs`
    *

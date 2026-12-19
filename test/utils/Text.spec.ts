@@ -1,4 +1,7 @@
-import { Text } from '../../src/index'
+/**
+ * Utilities
+ */
+import { Text } from '@/index'
 
 describe('Text.truncate', () => {
   it('leaves a string shorter than the cap untouched', () => {

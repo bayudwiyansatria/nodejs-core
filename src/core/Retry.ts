@@ -7,7 +7,7 @@ import { ConfigurationRegistry } from '@/core/ConfigurationRegistry'
  * Types
  */
 import type { DeliverySettings } from '@/types/DeliverySettings'
-import type { RetryOptions } from '@/core/RetryOptions'
+import type { RetryOptions } from '@/core/retries/RetryOptions'
 
 /**
  * @class
@@ -149,7 +149,9 @@ export class Retry {
    * @remarks
    * Backoff doubles: with the shipped defaults that is one attempt, 250 ms, a
    * second, 500 ms, a third. The last failure is rethrown unchanged, so the
-   * caller sees the real cause rather than a wrapper.
+   * caller sees the real cause rather than a wrapper. Attempt counts outside the
+   * safe integer range use one attempt; negative or non-finite backoff uses zero. If exponential
+   * backoff exceeds a finite delay, the last failure is rethrown without waiting.
    *
    * @typeParam T The operation's result.
    * @param operation The work to attempt. Must be safe to run more than once.
@@ -169,12 +171,15 @@ export class Retry {
         ? this.registry.resolve<DeliverySettings>('delivery')
         : undefined
 
-    const attempts = Math.max(Math.trunc(options.attempts ?? delivery.retries + 1) || 1, 1)
-    const backoffMs = options.backoffMs ?? delivery.retryBackoffMs
+    const requestedAttempts = Math.trunc(options.attempts ?? delivery.retries + 1)
+    const attempts = Number.isSafeInteger(requestedAttempts) ? Math.max(requestedAttempts || 1, 1) : 1
+    const requestedBackoffMs = options.backoffMs ?? delivery.retryBackoffMs
+    const backoffMs = Number.isFinite(requestedBackoffMs) ? Math.max(requestedBackoffMs, 0) : 0
     const retryable = options.isRetryable ?? Retry.isRetryable
     const event = options.event ?? 'retry'
 
     let failure: unknown
+    let delayMs = backoffMs
 
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
@@ -186,7 +191,9 @@ export class Retry {
           break
         }
 
-        const delayMs = backoffMs * 2 ** (attempt - 1)
+        if (!Number.isFinite(delayMs)) {
+          break
+        }
 
         options.logger?.warn(
           event,
@@ -200,6 +207,7 @@ export class Retry {
         )
 
         await this.sleep(delayMs)
+        delayMs *= 2
       }
     }
 

@@ -1,6 +1,17 @@
-import { ApiTokenVerifier, Time } from '../../src/index'
+/**
+ * Security
+ */
+import { ApiTokenVerifier } from '@/index'
 
-import type { ApiTokenRoute } from '../../src/index'
+/**
+ * Utilities
+ */
+import { Time } from '@/index'
+
+/**
+ * Types
+ */
+import type { ApiTokenRoute } from '@/index'
 
 /**
  * A case a verifier refuses: its label, and the claims that override a valid token's.

@@ -88,7 +88,8 @@ ESLint and Prettier configuration live in `eslint.config.ts` and `.prettierrc.js
 - Use consistent generic service names in comments, examples, and fixtures.
 - TypeScript target and module: ES2020
 - `@/*` maps to `src/*`; there is intentionally no `baseUrl`
-- The build configuration is flexible, while tests use the stricter `tsconfig.test.json`
+- Tests use `tsconfig.test.json`, which shares the main compiler policy and declares the test runtime types. Both
+  configurations currently disable strict mode; the test target does not provide a stricter gate.
 
 The ESLint rules enforce vendor neutrality and layer boundaries. Leaf layers (`types/`, `constants/`, `exceptions/`,
 `security/`, and `utils/`) must not import from `core/`.
@@ -108,9 +109,9 @@ The ESLint rules enforce vendor neutrality and layer boundaries. Leaf layers (`t
 
 ## Deployment
 
-The manually dispatched release workflow builds and publishes the package, creates the GitHub release, and deploys the
-combined static documentation output to GitHub Pages when the repository is public. The site includes TypeDoc, HonKit,
-coverage, and the nginx landing page.
+The manually dispatched release workflow builds and publishes the package, creates the GitHub release, and deploys
+TypeDoc to GitHub Pages when the repository is public. The combined TypeDoc, HonKit, coverage and landing-page output is
+available separately through the local static build and documentation image.
 
 ## Public API Conventions
 

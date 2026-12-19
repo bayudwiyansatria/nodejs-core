@@ -1,12 +1,15 @@
-import { Time } from '../../src/index'
+/**
+ * Utilities
+ */
+import { Time } from '@/index'
 
 const clock = new Time()
 
-describe('Time#since', () => {
-  afterEach(() => {
-    jest.restoreAllMocks()
-  })
+afterEach(() => {
+  jest.restoreAllMocks()
+})
 
+describe('Time#since', () => {
   it('reports the elapsed milliseconds', () => {
     const startedAt = 1_000
     const endedAt = 1_250
@@ -83,7 +86,5 @@ describe('Time#now', () => {
     const now = clock.now()
 
     expect(now).toBe(epochMs)
-
-    jest.restoreAllMocks()
   })
 })

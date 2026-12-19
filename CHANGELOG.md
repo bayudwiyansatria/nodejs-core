@@ -10,6 +10,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and releases
 
 ## [Unreleased]
 
+### Fixed
+
+- Configuration resolution requires an own registered module rather than accepting inherited property names.
+- Retry counts outside the safe integer range use one attempt. Invalid backoff uses zero, overflowing waits stop
+  retries, and zero waits retain the requested finite budget.
+
+### Development
+
+- Preserve vendor restrictions in leaf-layer linting and reject relative core imports. Documentation rules cover CRLF,
+  default exports and filename mismatches, with CLI regression tests for both line endings.
+- Group retry options under their parent, use Time constructor properties, and align spec imports, expectations and
+  tooling spacing without changing the public API.
+
+### Documentation
+
+- Correct the supported package series, SQL capability description, utility behavior and test compiler policy. The
+  documentation image uses Node 24, and the deployment documentation describes TypeDoc-only GitHub Pages publication.
+
 ### Security
 
 - Override the documentation toolchain's `css-what` dependency to `^8.1.0`, fixing CSS selector escaping and nested

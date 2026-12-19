@@ -1,4 +1,7 @@
-import { List } from '../../src/index'
+/**
+ * Utilities
+ */
+import { List } from '@/index'
 
 describe('List.chunk', () => {
   it('splits an exact multiple into equal runs', () => {
@@ -37,10 +40,11 @@ describe('List.chunk', () => {
   it('returns nothing for an empty list', () => {
     const values: number[] = []
     const size = 3
+    const expectedBatches: number[][] = []
 
     const batches = List.chunk(values, size)
 
-    expect(batches).toEqual([])
+    expect(batches).toEqual(expectedBatches)
   })
 
   it('does not modify the input', () => {

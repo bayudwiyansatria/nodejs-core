@@ -1,4 +1,7 @@
-import { SafeComparison } from '../../src/index'
+/**
+ * Security
+ */
+import { SafeComparison } from '@/index'
 
 describe('timingSafeEqual', () => {
   it('accepts identical strings', () => {

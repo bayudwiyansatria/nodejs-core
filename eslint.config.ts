@@ -14,6 +14,20 @@ const KIND_TAGS = ['class', 'interface', 'typedef', 'function', 'constant']
 const REDUNDANT_TAGS = ['public', 'private', 'protected', 'property', 'prop', 'type']
 
 /**
+ * Vendor and framework imports excluded from every production layer.
+ */
+const VENDOR_IMPORTS = [
+  '@cloudflare/*',
+  'cloudflare:*',
+  '@aws-sdk/*',
+  '@google-cloud/*',
+  'hono',
+  'hono/*',
+  'express',
+  'fastify'
+]
+
+/**
  * @constant
  *
  * The documentation conventions TypeDoc cannot check for itself.
@@ -48,7 +62,9 @@ const documentation = {
     'kind-tag-without-argument': {
       meta: {
         type: 'problem',
-        docs: { description: 'A JSDoc kind tag must carry no argument; TypeDoc leaks it into the summary.' },
+        docs: {
+          description: 'A JSDoc kind tag must carry no argument; TypeDoc leaks it into the summary.'
+        },
         schema: []
       },
       create(context) {
@@ -59,7 +75,7 @@ const documentation = {
                 continue
               }
 
-              comment.value.split('\n').forEach(line => {
+              comment.value.split(/\r?\n/).forEach(line => {
                 const match = line.match(new RegExp(`^\\s*\\*?\\s*@(${KIND_TAGS.join('|')})\\s+(\\S.*)$`))
 
                 if (match) {
@@ -78,7 +94,9 @@ const documentation = {
     'no-redundant-tag': {
       meta: {
         type: 'problem',
-        docs: { description: 'Do not document what TypeScript already declares.' },
+        docs: {
+          description: 'Do not document what TypeScript already declares.'
+        },
         schema: []
       },
       create(context) {
@@ -89,7 +107,7 @@ const documentation = {
                 continue
               }
 
-              comment.value.split('\n').forEach(line => {
+              comment.value.split(/\r?\n/).forEach(line => {
                 const match = line.match(new RegExp(`^\\s*\\*?\\s*@(${REDUNDANT_TAGS.join('|')})\\b`))
 
                 if (match) {
@@ -108,7 +126,9 @@ const documentation = {
     'one-declaration-per-file': {
       meta: {
         type: 'problem',
-        docs: { description: 'Every exported declaration belongs in a file named after it.' },
+        docs: {
+          description: 'Every exported declaration belongs in a file named after it.'
+        },
         schema: []
       },
       create(context) {
@@ -119,18 +139,39 @@ const documentation = {
             }
 
             const names = program.body
-              .filter(node => node.type === 'ExportNamedDeclaration' && node.declaration)
+              .filter(
+                node =>
+                  (node.type === 'ExportNamedDeclaration' || node.type === 'ExportDefaultDeclaration') &&
+                  node.declaration
+              )
               .flatMap(node =>
                 node.declaration.type === 'VariableDeclaration'
-                  ? node.declaration.declarations.map(d => d.id.name)
-                  : [node.declaration.id?.name]
+                  ? node.declaration.declarations.map(declaration => declaration.id.name)
+                  : [node.declaration.id?.name || 'default']
               )
-              .filter(Boolean)
 
             if (names.length > 1) {
               context.report({
-                loc: { line: 1, column: 0 },
+                loc: {
+                  line: 1,
+                  column: 0
+                },
                 message: `This file exports ${names.length} declarations (${names.join(', ')}) — give each its own file.`
+              })
+            }
+
+            const filename = context.filename
+              .split(/[\\/]/)
+              .pop()
+              .replace(/\.tsx?$/, '')
+
+            if (names.length === 1 && names[0] !== filename) {
+              context.report({
+                loc: {
+                  line: 1,
+                  column: 0
+                },
+                message: `The export ${names[0]} belongs in ${names[0]}.ts; the current file is ${filename}.ts.`
               })
             }
           }
@@ -196,10 +237,26 @@ export default tseslint.config(
       curly: 'error',
       'padding-line-between-statements': [
         'error',
-        { blankLine: 'always', prev: '*', next: ['return', 'throw', 'if', 'for', 'while', 'switch', 'try'] },
-        { blankLine: 'always', prev: 'block-like', next: '*' },
-        { blankLine: 'always', prev: ['const', 'let'], next: '*' },
-        { blankLine: 'any', prev: ['const', 'let'], next: ['const', 'let'] }
+        {
+          blankLine: 'always',
+          prev: '*',
+          next: ['return', 'throw', 'if', 'for', 'while', 'switch', 'try']
+        },
+        {
+          blankLine: 'always',
+          prev: 'block-like',
+          next: '*'
+        },
+        {
+          blankLine: 'always',
+          prev: ['const', 'let'],
+          next: '*'
+        },
+        {
+          blankLine: 'any',
+          prev: ['const', 'let'],
+          next: ['const', 'let']
+        }
       ],
       'lines-between-class-members': ['error', 'always'],
       'multiline-comment-style': 'warn',
@@ -264,16 +321,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: [
-                '@cloudflare/*',
-                'cloudflare:*',
-                '@aws-sdk/*',
-                '@google-cloud/*',
-                'hono',
-                'hono/*',
-                'express',
-                'fastify'
-              ],
+              group: VENDOR_IMPORTS,
               message:
                 'The kernel must name no vendor, runtime, or HTTP framework. Describe what you need as an interface in src/types/capabilities/ and let an adapter package implement it.'
             }
@@ -320,7 +368,24 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@/core', '@/core/*', '@/index'],
+              group: VENDOR_IMPORTS,
+              message: 'The kernel must name no vendor, runtime, or HTTP framework.'
+            },
+            {
+              group: [
+                '@/core',
+                '@/core/*',
+                '@/index',
+                './core',
+                './core/**',
+                '../core',
+                '../core/**',
+                '../../core',
+                '../../core/**',
+                '../../../core',
+                '../../../core/**',
+                '**/core/**'
+              ],
               message:
                 'A leaf layer must not import from core/. Take what you need as an argument, or move the shared piece down into types/, constants/, exceptions/, security/, or utils/.'
             }

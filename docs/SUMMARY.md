@@ -23,6 +23,8 @@
 
 ## Changes Log
 
+- [2026-12-20 — Configuration and validation fixes](changes-log/2026-12-20.md)
+
 - [2026-12-14 — Release review and clock injection](changes-log/2026-12-14.md)
 - [2026-12-13 — Instances where a class holds something](changes-log/2026-12-13.md)
 - [2026-12-08 — API token verification in the kernel](changes-log/2026-12-08.md)

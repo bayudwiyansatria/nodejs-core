@@ -171,6 +171,7 @@ const printWarning = warning => {
   if (warning?.loc?.file?.includes('node_modules')) {
     return
   }
+
   console.log('[WARN]: ')
   console.log('\x1b[33m%s\x1b[0m', warning)
 }

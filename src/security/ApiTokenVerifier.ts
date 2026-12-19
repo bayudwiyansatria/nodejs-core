@@ -105,15 +105,6 @@ export class ApiTokenVerifier {
     ApiTokenVerifier.imported
 
   /**
-   * The clock a token's lifetime is checked against.
-   *
-   * @author Bayu Dwiyan Satria
-   * @version 1.5.2
-   * @since 1.5.2
-   */
-  private readonly clock: Time
-
-  /**
    * Constructs an ApiTokenVerifier.
    *
    * @param clock The clock a token's lifetime is checked against. Defaults to the system clock.
@@ -122,9 +113,7 @@ export class ApiTokenVerifier {
    * @version 1.5.2
    * @since 1.5.2
    */
-  public constructor(clock: Time = new Time()) {
-    this.clock = clock
-  }
+  public constructor(private readonly clock: Time = new Time()) {}
 
   /**
    * Verifies an `HS256` token against a shared secret with the system clock.

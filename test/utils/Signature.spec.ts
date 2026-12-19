@@ -1,4 +1,7 @@
-import { Signature } from '../../src/index'
+/**
+ * Utilities
+ */
+import { Signature } from '@/index'
 
 describe('Signature', () => {
   const signature = new Signature()

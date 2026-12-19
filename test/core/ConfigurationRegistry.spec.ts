@@ -1,4 +1,12 @@
-import { ConfigurationError, ConfigurationRegistry } from '../../src/index'
+/**
+ * Core
+ */
+import { ConfigurationRegistry } from '@/index'
+
+/**
+ * Exceptions
+ */
+import { ConfigurationError } from '@/index'
 
 describe('resolve', () => {
   /**
@@ -245,6 +253,57 @@ describe('configure', () => {
     ConfigurationRegistry.shared.configure(defaults)
 
     const resolved = ConfigurationRegistry.shared.resolve('cache')
+
+    expect(resolved).toEqual(expected)
+  })
+})
+
+describe('registered module ownership', () => {
+  const inheritedNames = ['constructor', 'toString', 'hasOwnProperty', '__proto__']
+
+  it.each(inheritedNames)('refuses the unregistered inherited name %s', module => {
+    const registry = new ConfigurationRegistry()
+
+    const resolve = () => registry.resolve(module)
+
+    expect(resolve).toThrow(ConfigurationError)
+  })
+
+  it('ignores an inherited override for an own default module', () => {
+    const defaults = {
+      cache: {
+        ttl: 300
+      }
+    }
+    const inherited = {
+      cache: {
+        ttl: 1
+      }
+    }
+    const overrides = Object.create(inherited)
+    const registry = new ConfigurationRegistry(defaults, overrides)
+    const expected = {
+      ttl: 300
+    }
+
+    const resolved = registry.resolve('cache')
+
+    expect(resolved).toEqual(expected)
+  })
+
+  it('accepts an explicitly registered module with an inherited-looking name', () => {
+    const defaults = {
+      constructor: {
+        enabled: true
+      }
+    }
+    const registry = new ConfigurationRegistry(defaults)
+    const module = 'constructor'
+    const expected = {
+      enabled: true
+    }
+
+    const resolved = registry.resolve(module)
 
     expect(resolved).toEqual(expected)
   })

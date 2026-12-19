@@ -1,6 +1,12 @@
-import { Service } from '../../src/index'
+/**
+ * Core
+ */
+import { Service } from '@/index'
 
-import type { APIResponse } from '../../src/index'
+/**
+ * Types
+ */
+import type { APIResponse } from '@/index'
 
 /**
  * The response contract business services are written against.
@@ -97,7 +103,7 @@ describe('Service', () => {
     const flagged = service.succeed('flagged', flag)
 
     expect(counted.data).toBe(0)
-    expect(listed.data).toEqual([])
+    expect(listed.data).toEqual(list)
     expect(flagged.data).toBe(false)
   })
 })

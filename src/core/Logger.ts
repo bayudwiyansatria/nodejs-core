@@ -118,15 +118,6 @@ export class Logger {
   private readonly fields: LogFields
 
   /**
-   * The clock that stamps each line's `time`.
-   *
-   * @author Bayu Dwiyan Satria
-   * @version 1.5.2
-   * @since 1.5.2
-   */
-  private readonly clock: Time
-
-  /**
    * Constructs a Logger.
    *
    * @param threshold Minimum weight to emit.
@@ -138,11 +129,15 @@ export class Logger {
    * @version 1.5.2
    * @since 1.0.0
    */
-  private constructor(threshold: number, context: LogContext, fields: LogFields, clock: Time = new Time()) {
+  private constructor(
+    threshold: number,
+    context: LogContext,
+    fields: LogFields,
+    private readonly clock: Time = new Time()
+  ) {
     this.threshold = threshold
     this.context = context
     this.fields = fields
-    this.clock = clock
   }
 
   /**
